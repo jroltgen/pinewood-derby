@@ -207,7 +207,7 @@ body.route-join main{max-width:560px;padding:0 0 40px}
 </header>
 <main id="app"></main>
 
-<script src="firebase-config.js"></script>
+<script src="firebase-config.js?v=2"></script>
 <script>
 'use strict';
 /* ---------- utilities ---------- */
@@ -399,15 +399,16 @@ const denied = e => /permission.?denied/i.test(`${e?.code} ${e?.message}`);
 let hostLock = false, hostCode = null, hostOff = [], hostMeta = '', hostRetry = null, hostStatus = 'off', hostWork = Promise.resolve();
 const HOST_TEXT = { off: 'Phone check-in is off', nosetup: 'Phone check-in isn’t set up yet', connecting: 'Connecting…', ready: 'Ready for phones', taken: 'This code belongs to another computer or browser. Make a new check-in code in Setup.', offline: 'Can’t reach the check-in service. Retrying…' };
 function setHostStatus(s, broadcast = true) {
-  hostStatus = s; if (broadcast) bc.postMessage({ type: 'host', status: s });
+  hostStatus = s; if (broadcast) bc.postMessage({ type: 'fbhost', status: s });
   $$('[data-hoststatus]').forEach(el => el.innerHTML = hostStatusHtml());
 }
 const hostStatusHtml = () => `<span class="pill ${hostStatus === 'ready' ? 'ok' : hostStatus === 'off' || hostStatus === 'nosetup' ? '' : hostStatus === 'connecting' ? 'gold' : 'bad'}">${hostStatus === 'ready' ? '🟢 ' : ''}${HOST_TEXT[hostStatus]}</span>`;
 function initHosting() {
-  // only one window on this computer collects check-ins; another takes over if it closes
+  // only one window on this computer collects check-ins; another takes over if it closes.
+  // (The lock and message names differ from the old PeerJS version's, so a leftover old window can't block this one.)
   const take = () => { hostLock = true; syncHost(); return new Promise(() => {}); };
-  if (navigator.locks) navigator.locks.request('pinewood-derby-host', take); else take();
-  bc.postMessage({ type: 'hostping' });
+  if (navigator.locks) navigator.locks.request('pinewood-derby-firebase-host', take); else take();
+  bc.postMessage({ type: 'fbhostping' });
 }
 function stopHost() { hostOff.splice(0).forEach(f => f()); hostCode = null; hostMeta = ''; }
 async function syncHost() {
@@ -500,8 +501,8 @@ bc.onmessage = async e => {
   else if (m.type === 'photo') { const p = await DB.get('photos', m.id); p ? photos.set(m.id, p) : photos.delete(m.id); refresh(); }
   else if (m.type === 'all') { await load(); photos = await DB.all('photos'); refresh(); syncHost(); }
   else if (m.type === 'result' && route === 'display') flashResult(m.heatId);
-  else if (m.type === 'host' && !hostLock) setHostStatus(m.status, false);
-  else if (m.type === 'hostping' && hostLock) bc.postMessage({ type: 'host', status: hostStatus });
+  else if (m.type === 'fbhost' && !hostLock) setHostStatus(m.status, false);
+  else if (m.type === 'fbhostping' && hostLock) bc.postMessage({ type: 'fbhost', status: hostStatus });
 };
 window.addEventListener('hashchange', () => {
   // switching between a phone page and the race app needs a clean start
@@ -644,10 +645,11 @@ function viewJoin(code) {
   let editing = null, photo = null, color = '', screen = 'form', lastSaved = null;
 
   const status = (cls, text) => { const el = $('#jstatus'); if (el) el.innerHTML = `<span class="dot ${cls}"></span>${text}`; };
+  const GONE = 'This QR code isn’t active. Scan the one on the race computer now.', CLOSED = 'Check-in has been turned off. Please see the check-in table.';
   function showStatus() {
-    if (gone) status('bad', 'This check-in code isn’t active. Scan the newest QR code.');
+    if (gone) status('bad', GONE);
     else if (!online) status('wait', 'Connecting…');
-    else if (closed) status('bad', 'Check-in is closed right now');
+    else if (closed) status('bad', CLOSED);
     else if (ready) status('ok', 'Connected and ready to check in!');
   }
   async function connect() {
@@ -738,7 +740,8 @@ function viewJoin(code) {
     if (!name) { msg.textContent = '✏️ Give your car a name!'; $('#jName').focus(); return; }
     if (!racer) { msg.textContent = 'Who’s the racer?'; $('#jRacer').focus(); return; }
     if (!den) { msg.textContent = 'Pick a den or division.'; return; }
-    if (!phoneSetUp() || gone || closed) { msg.textContent = 'Check-in isn’t open right now. Please see the check-in table.'; return; }
+    const why = !phoneSetUp() ? 'This page is out of date. Refresh it and try again.' : gone ? GONE : closed ? CLOSED : '';
+    if (why) { msg.textContent = why; return; }
     const id = editing || (draftId ||= newHostId()); // same id on a retry, so a slow send can't make two cars
     btn.disabled = true; msg.textContent = 'Sending…';
     try {
@@ -750,7 +753,7 @@ function viewJoin(code) {
       watched.has(id) ? 0 : watchNum(id);
     } catch (err) {
       console.error(err);
-      msg.textContent = denied(err) ? 'Check-in isn’t open right now. Please see the check-in table.' : 'That’s taking too long. Check your signal, then tap again. It won’t check your car in twice.';
+      msg.textContent = denied(err) ? 'The check-in service turned this down. Refresh the page and try again, or see the check-in table.' : 'That’s taking too long. Check your signal, then tap again. It won’t check your car in twice.';
       btn.disabled = false;
     }
   }
@@ -976,7 +979,7 @@ function viewDisplay() {
       const cars = S.cars.filter(c => !c.withdrawn).sort((a, b) => a.num - b.num);
       const wall = `<div class="dsec" style="flex:1;min-height:0;display:flex;flex-direction:column"><h3><b>${cars.length}</b> racers checked in</h3>
         ${cars.length ? `<div class="wall">${cars.map(c => `<div class="w" style="${ccVars(c)}">${dimg(c.id)}<b>#${c.num} ${bigName(c)}</b><i>${subLine(c)}</i></div>`).join('')}</div>` : '<div class="center"><h2>Pinewood Derby</h2><p>Check in your car to get started!</p></div>'}</div>`;
-      body = phonesOn() ? `<div class="dbody"><div class="dmain">${wall}</div><div class="dside"><h3>📱 Check in from your phone</h3><div class="qr" id="dqr"></div><p>Scan with your phone's camera to snap a picture and name your car!</p></div></div>` : wall;
+      body = phonesOn() ? `<div class="dbody"><div class="dmain">${wall}</div><div class="dside"><h3>📱 Check in from your phone</h3><div class="qr" id="dqr"></div><p>Scan with your phone's camera to snap a picture and name your car!</p><p data-hoststatus>${hostStatusHtml()}</p></div></div>` : wall;
     } else if (allDone) {
       const d = divs[podIdx % divs.length], top = finalRanking(d);
       const pod = (r, cls, n) => r ? `<div class="pod ${cls}" style="${ccVars(r.car)}">${dimg(r.car.id)}<div class="cn">#${r.car.num} ${bigName(r.car)}</div><div class="rn">${subLine(r.car)}</div><div class="blk">${n}</div></div>` : '';
