@@ -206,6 +206,7 @@ body.route-join main{max-width:560px;padding:0 0 40px}
 </header>
 <main id="app"></main>
 
+<script src="firebase-config.js"></script>
 <script>
 'use strict';
 /* ---------- utilities ---------- */
@@ -272,7 +273,6 @@ const nextFreeNum = () => { let n = Math.max(1, S.nextNum); while (S.cars.some(c
 /* ---------- race logic ---------- */
 const carById = id => S.cars.find(c => c.id === id);
 const racing = (h, i) => { const c = carById(h.lanes[i]); return c && !c.withdrawn; };
-const hdiv = h => h.div || 'scout';
 
 /* Rotation schedule: heat i puts car (i + off[j]) mod N in lane j.
    Every car runs exactly once in every lane. Offsets are searched so a car's
@@ -307,15 +307,9 @@ function buildRotation(ids, L) {
   for (let i = 0; i < N; i++) heats.push(offs.map(o => ids[(i + o) % N]));
   return heats.filter(h => h.some(Boolean));
 }
-const mkHeat = (phase, div, lanes, exhib) => ({ id: uid(), phase, div, lanes, exhib: exhib || null, results: null, done: false, mode: null });
-function buildPrelims() {
-  const heats = [];
-  for (const d of DIVS) {
-    const ids = S.cars.filter(c => !c.withdrawn && divOf(c) === d).map(c => c.id);
-    if (ids.length) buildRotation(ids, S.settings.lanes).forEach(l => heats.push(mkHeat('prelim', d, l)));
-  }
-  return heats;
-}
+const mkHeat = (phase, lanes, exhib) => ({ id: uid(), phase, lanes, exhib: exhib || null, results: null, done: false, mode: null });
+// Scouts and Outlaws share the preliminary heats; only the standings are separate
+const buildPrelims = () => buildRotation(S.cars.filter(c => !c.withdrawn).map(c => c.id), S.settings.lanes).map(l => mkHeat('prelim', l));
 
 function heatPlaces(h) {
   const r = h.results || [];
@@ -325,44 +319,44 @@ function heatPlaces(h) {
   e.forEach((x, k) => { out[x.i] = k > 0 && e[k - 1].v === x.v ? out[e[k - 1].i] : k + 1; });
   return out;
 }
+/* Finish-place scoring: an Outlaw shouldn't cost a Scout points, so when heats are mixed, Scouts are ranked by the
+   share of other Scouts they beat. Outlaws may never meet each other, so they're ranked on place against everyone. */
 function standings(phase, div) {
-  const rows = new Map(S.cars.map(c => [c.id, { car: c, runs: 0, pts: 0, firsts: 0, times: [], best: null }]));
+  const timeMode = S.settings.scoring === 'time', byBeat = !timeMode && phase === 'prelim' && div === 'scout' && multiDiv();
+  const rows = new Map(S.cars.filter(c => divOf(c) === div).map(c => [c.id, { car: c, runs: 0, pts: 0, firsts: 0, beat: 0, faced: 0, byBeat, times: [], best: null }]));
   for (const h of S.heats) {
-    if (h.phase !== phase || hdiv(h) !== div || !h.done) continue;
+    if (h.phase !== phase || !h.done) continue;
     const pl = heatPlaces(h);
     h.lanes.forEach((cid, i) => {
       const row = rows.get(cid); if (!row || pl[i] == null || h.exhib?.[i]) return;
       row.runs++; row.pts += pl[i]; if (pl[i] === 1) row.firsts++;
+      h.lanes.forEach((o, j) => { if (j === i || pl[j] == null || !rows.has(o)) return; row.faced++; row.beat += pl[i] < pl[j] ? 1 : pl[i] === pl[j] ? .5 : 0; });
       if (h.mode === 'time') { const t = h.results[i]; row.times.push(t === 'DNF' ? S.settings.dnfTime : t); if (t !== 'DNF' && (row.best == null || t < row.best)) row.best = t; }
     });
   }
   const list = [...rows.values()].filter(r => r.runs > 0);
-  list.forEach(r => { r.avgPts = r.pts / r.runs; r.avgTime = r.times.length ? r.times.reduce((a, b) => a + b, 0) / r.times.length : null; });
-  const timeMode = S.settings.scoring === 'time';
-  const cmp = timeMode ? (a, b) => (a.avgTime - b.avgTime) : (a, b) => (a.avgPts - b.avgPts) || (b.firsts - a.firsts);
+  list.forEach(r => { r.avgPts = r.pts / r.runs; r.pct = r.faced ? r.beat / r.faced : 0; r.avgTime = r.times.length ? r.times.reduce((a, b) => a + b, 0) / r.times.length : null; });
+  const cmp = timeMode ? (a, b) => a.avgTime - b.avgTime : byBeat ? (a, b) => b.pct - a.pct : (a, b) => (a.avgPts - b.avgPts) || (b.firsts - a.firsts);
   list.sort((a, b) => cmp(a, b) || (a.car.num - b.car.num));
   list.forEach((r, i) => { r.rank = i && cmp(list[i - 1], r) === 0 ? list[i - 1].rank : i + 1; });
   return list;
 }
-const scoreText = r => S.settings.scoring === 'time' ? (r.avgTime != null ? r.avgTime.toFixed(3) + 's avg' : '') : `${r.pts} pt${r.pts === 1 ? '' : 's'}`;
-const phaseHeats = (p, d) => S.heats.filter(h => h.phase === p && (!d || hdiv(h) === d));
+const scoreText = r => S.settings.scoring === 'time' ? (r.avgTime != null ? r.avgTime.toFixed(3) + 's avg' : '') : r.byBeat ? `beat ${r.beat} of ${r.faced}` : `${r.pts} pt${r.pts === 1 ? '' : 's'}`;
+const phaseHeats = p => S.heats.filter(h => h.phase === p);
 const queue = () => S.heats.filter(h => !h.done);
-const usedDivs = () => DIVS.filter(d => phaseHeats('prelim', d).length);
-const multiDiv = () => usedDivs().length > 1 || usedDivs()[0] === 'outlaw';
-function heatLabel(h) {
-  const d = hdiv(h), list = phaseHeats(h.phase, d), n = list.indexOf(h) + 1;
-  return (d === 'outlaw' ? 'Outlaw ' : '') + (h.phase === 'final' ? 'Finals Heat ' : 'Heat ') + n + ' of ' + list.length;
+// divisions with cars in the schedule
+function usedDivs() { const ids = new Set(S.heats.flatMap(h => h.lanes)); return DIVS.filter(d => S.cars.some(c => ids.has(c.id) && divOf(c) === d)); }
+const multiDiv = () => usedDivs().includes('outlaw');
+function heatLabel(h) { const list = phaseHeats(h.phase); return (h.phase === 'final' ? 'Finals Heat ' : 'Heat ') + (list.indexOf(h) + 1) + ' of ' + list.length; }
+function unscheduled() {
+  const inSched = new Set(); phaseHeats('prelim').forEach(h => h.lanes.forEach((c, i) => c && !h.exhib?.[i] && inSched.add(c)));
+  return S.cars.filter(c => !c.withdrawn && !inSched.has(c.id));
 }
-function unscheduled(d) {
-  const inSched = new Set(); phaseHeats('prelim', d).forEach(h => h.lanes.forEach((c, i) => c && !h.exhib?.[i] && inSched.add(c)));
-  return S.cars.filter(c => !c.withdrawn && divOf(c) === d && !inSched.has(c.id));
-}
-// final ranking for a division: finals if run, otherwise prelims (when finals were skipped)
-function finalRanking(d) { return phaseHeats('final', d).length ? standings('final', d) : standings('prelim', d); }
-function divFinished(d) {
-  const p = phaseHeats('prelim', d), f = phaseHeats('final', d);
-  return p.length > 0 && p.every(h => h.done) && (f.length ? f.every(h => h.done) : !!S.skipFinals[d]);
-}
+const prelimsDone = () => phaseHeats('prelim').length > 0 && phaseHeats('prelim').every(h => h.done);
+// finals are for Scouts only; Outlaws are decided by the preliminary heats
+const finalRanking = d => standings(d === 'scout' && phaseHeats('final').length ? 'final' : 'prelim', d);
+function divFinished(d) { const f = phaseHeats('final'); return prelimsDone() && (d === 'outlaw' || (f.length ? f.every(h => h.done) : !!S.skipFinals.scout)); }
+const inFinals = id => phaseHeats('final').some(h => h.lanes.includes(id));
 
 /* ---------- photo helpers ---------- */
 function cropToJpeg(src, sw, sh) {
@@ -382,62 +376,102 @@ async function qrInto(el, text) {
   catch { el.textContent = 'QR unavailable'; }
 }
 
-/* ---------- phone check-in: this computer is the "host" ---------- */
-let hostLock = false, peer = null, hostStatus = 'off', hostWork = Promise.resolve();
-const HOST_TEXT = { off: 'Phone check-in is off', connecting: 'Connecting…', ready: 'Ready for phones', taken: 'Check-in code is in use by another computer or window. Retrying…', offline: 'Can’t reach the internet. Retrying…' };
+/* ---------- phone check-in: Firebase is a mailbox ----------
+   Phones write to cars/<code>/<car>. This computer saves each car locally, replies with its number in
+   nums/<code>/<car>, then deletes the online copy. Access rules are in database.rules.json. */
+const phoneSetUp = () => !!window.DERBY_FIREBASE;
+const phonesOn = () => phoneSetUp() && S.settings.phoneCheckin;
+let fbP = null;
+const cloud = () => fbP ||= (async () => {
+  for (const f of ['app', 'auth', 'database']) await loadScript(`lib/firebase-${f}-compat.js`);
+  if (!firebase.apps.length) firebase.initializeApp(window.DERBY_FIREBASE);
+  const { user } = await firebase.auth().signInAnonymously();
+  return { db: firebase.database(), uid: user.uid, now: firebase.database.ServerValue.TIMESTAMP };
+})().catch(e => { fbP = null; throw e; });
+// Firebase queues writes while offline instead of failing, so cap how long we wait
+const within = (ms, pr) => { let t; return Promise.race([pr, new Promise((_, rej) => { t = setTimeout(() => rej(new Error('timeout')), ms); })]).finally(() => clearTimeout(t)); };
+const denied = e => /permission.?denied/i.test(`${e?.code} ${e?.message}`);
+
+let hostLock = false, hostCode = null, hostOff = [], hostMeta = '', hostRetry = null, hostStatus = 'off', hostWork = Promise.resolve();
+const HOST_TEXT = { off: 'Phone check-in is off', nosetup: 'Phone check-in isn’t set up yet', connecting: 'Connecting…', ready: 'Ready for phones', taken: 'This code belongs to another computer or browser. Make a new check-in code in Setup.', offline: 'Can’t reach the check-in service. Retrying…' };
 function setHostStatus(s, broadcast = true) {
   hostStatus = s; if (broadcast) bc.postMessage({ type: 'host', status: s });
   $$('[data-hoststatus]').forEach(el => el.innerHTML = hostStatusHtml());
 }
-const hostStatusHtml = () => `<span class="pill ${hostStatus === 'ready' ? 'ok' : hostStatus === 'off' ? '' : hostStatus === 'connecting' ? 'gold' : 'bad'}">${hostStatus === 'ready' ? '🟢 ' : ''}${HOST_TEXT[hostStatus]}</span>`;
+const hostStatusHtml = () => `<span class="pill ${hostStatus === 'ready' ? 'ok' : hostStatus === 'off' || hostStatus === 'nosetup' ? '' : hostStatus === 'connecting' ? 'gold' : 'bad'}">${hostStatus === 'ready' ? '🟢 ' : ''}${HOST_TEXT[hostStatus]}</span>`;
 function initHosting() {
-  // only one window on this computer talks to phones; another takes over if it closes
+  // only one window on this computer collects check-ins; another takes over if it closes
   const take = () => { hostLock = true; syncHost(); return new Promise(() => {}); };
   if (navigator.locks) navigator.locks.request('pinewood-derby-host', take); else take();
   bc.postMessage({ type: 'hostping' });
 }
+function stopHost() { hostOff.splice(0).forEach(f => f()); hostCode = null; hostMeta = ''; }
 async function syncHost() {
   if (!hostLock) return;
+  if (!phoneSetUp()) return setHostStatus('nosetup');
   const want = S.settings.phoneCheckin ? S.settings.hostId : null;
-  if (peer && !peer.destroyed && peer.id === want) return;
-  if (peer) { peer.destroy(); peer = null; }
+  if (want !== hostCode) {
+    const old = hostCode; stopHost(); clearTimeout(hostRetry);
+    if (old && !want) cloud().then(({ db }) => db.ref(`events/${old}/open`).set(false)).catch(() => {});
+    if (!want) return setHostStatus('off');
+    hostCode = want; setHostStatus('connecting');
+  }
   if (!want) return setHostStatus('off');
-  setHostStatus('connecting');
-  try { await loadScript('lib/peerjs.min.js'); } catch { setHostStatus('offline'); setTimeout(syncHost, 5000); return; }
-  if (peer || !S.settings.phoneCheckin) return;
-  const p = peer = new Peer(want, { debug: 0 });
-  const retry = (status, ms) => { if (p !== peer) return; setHostStatus(status); p.destroy(); peer = null; setTimeout(syncHost, ms); };
-  p.on('open', () => p === peer && setHostStatus('ready'));
-  p.on('connection', conn => conn.on('data', d => { hostWork = hostWork.then(() => handlePhone(conn, d)).catch(e => console.error(e)); }));
-  p.on('disconnected', () => { if (p === peer && !p.destroyed) { setHostStatus('connecting'); setTimeout(() => { if (p === peer && !p.destroyed && p.disconnected) p.reconnect(); }, 2000); } });
-  p.on('error', err => {
-    if (err.type === 'unavailable-id') retry('taken', 8000);
-    else if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(err.type)) retry('offline', 5000);
-  });
+  const meta = JSON.stringify([want, S.settings.packName]);
+  if (meta === hostMeta) return;
+  const first = !hostMeta; hostMeta = meta;
+  try {
+    const { db, uid } = await cloud();
+    await db.ref('events/' + want).set({ owner: uid, packName: S.settings.packName.slice(0, 60), open: true });
+    if (!first || hostCode !== want) return;
+    const inbox = db.ref('cars/' + want), take = snap => { const d = { ...snap.val(), id: snap.key }; hostWork = hostWork.then(() => receiveCar(db, want, d)).catch(e => console.error(e)); };
+    const fail = e => { if (hostCode !== want) return; stopHost(); setHostStatus(denied(e) ? 'taken' : 'offline'); };
+    inbox.on('child_added', take, fail); inbox.on('child_changed', take, () => {});
+    const live = db.ref('.info/connected'), onLive = s => setHostStatus(s.val() ? 'ready' : 'offline');
+    live.on('value', onLive);
+    hostOff.push(() => { inbox.off(); live.off('value', onLive); });
+  } catch (e) {
+    if (hostCode !== want) return;
+    console.error(e); stopHost();
+    if (denied(e)) { hostCode = want; hostMeta = meta; return setHostStatus('taken'); }
+    setHostStatus('offline'); hostRetry = setTimeout(syncHost, 5000);
+  }
 }
-async function handlePhone(conn, d) {
-  if (!d || typeof d !== 'object') return;
-  const reply = m => { try { conn.send({ reqId: d.reqId, ...m }); } catch {} };
-  if (d.type === 'hello') return reply({ type: 'welcome', packName: S.settings.packName, open: !!S.settings.phoneCheckin });
-  if (d.type !== 'checkin') return;
-  if (!S.settings.phoneCheckin) return reply({ type: 'error', message: 'Check-in is closed. Please see the check-in table.' });
-  const c = d.car || {};
-  const id = String(c.id || '').replace(/[^a-z0-9]/gi, '').slice(0, 24);
-  const name = String(c.name || '').trim().slice(0, 32), racer = String(c.racer || '').trim().slice(0, 40), den = DENS.includes(c.den) ? c.den : '', color = PALETTE.some(x => x[0] === c.color) ? c.color : '';
-  if (!id || !name) return reply({ type: 'error', message: 'Your car needs a name.' });
+async function receiveCar(db, code, d) {
+  if (code !== S.settings.hostId) return;
+  const id = d.id, name = String(d.name || '').trim().slice(0, 32), racer = String(d.racer || '').trim().slice(0, 40);
+  const den = DENS.includes(d.den) ? d.den : '', color = PALETTE.some(x => x[0] === d.color) ? d.color : '';
   await load(); // freshest copy, in case another window just changed something
   let car = carById(id);
-  if (car) {
-    car.name = name; car.racer = racer; car.color = color;
-    if (!S.heats.some(h => h.lanes.includes(id))) car.den = den; // division is locked once the car is in the schedule
-  } else {
-    car = { id, num: nextFreeNum(), name, racer, den, color, withdrawn: false, created: Date.now(), phone: true };
-    S.cars.push(car); S.nextNum = car.num + 1;
+  const ok = name && /^[a-z0-9]{8,24}$/.test(id) && (!car || (car.phone && (!car.by || car.by === d.by)));
+  if (ok) {
+    if (car) {
+      Object.assign(car, { name, racer, color, by: d.by });
+      if (!inFinals(id)) car.den = den;
+    } else {
+      car = { id, num: nextFreeNum(), name, racer, den, color, withdrawn: false, created: Date.now(), phone: true, by: d.by };
+      S.cars.push(car); S.nextNum = car.num + 1;
+    }
+    const ph = d.photo;
+    if (typeof ph === 'string' && ph.length < 600000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(ph)) await setPhoto(id, ph);
+    await save(); refresh();
+    await db.ref(`nums/${code}/${id}`).set({ num: car.num, den: car.den || '' });
   }
-  const ph = d.photo;
-  if (typeof ph === 'string' && ph.length < 600000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(ph)) await setPhoto(id, ph);
-  await save(); refresh();
-  reply({ type: 'saved', car: { id, num: car.num, name: car.name, racer: car.racer, den: car.den, color: car.color } });
+  // remove the online copy, unless the family sent a newer edit in the meantime
+  await db.ref(`cars/${code}/${id}`).transaction(cur => cur && cur.at !== d.at ? undefined : null, undefined, false);
+}
+// erase everything stored online for a check-in code
+async function wipeCloud(code, closeCode) {
+  if (!phoneSetUp()) return true;
+  try {
+    const { db, uid } = await within(10000, cloud());
+    const ev = await within(10000, db.ref('events/' + code).once('value'));
+    if (!ev.exists()) return true;
+    if (ev.val().owner !== uid) return false;
+    await within(10000, db.ref().update({ [`cars/${code}`]: null, [`nums/${code}`]: null }));
+    if (closeCode) await within(10000, db.ref('events/' + code).remove());
+    return true;
+  } catch (e) { console.error(e); return false; }
 }
 
 /* ---------- router ---------- */
@@ -517,7 +551,7 @@ function viewCheckin() {
     </div>
   </div>`;
   let shownUrl = '';
-  const phoneCard = () => { $('#phoneCard').hidden = !S.settings.phoneCheckin; if (shownUrl !== joinUrl()) { shownUrl = joinUrl(); $('#jl').textContent = shownUrl; qrInto($('#qr'), shownUrl); } };
+  const phoneCard = () => { $('#phoneCard').hidden = !phonesOn(); if (shownUrl !== joinUrl()) { shownUrl = joinUrl(); $('#jl').textContent = shownUrl; qrInto($('#qr'), shownUrl); } };
   phoneCard();
   $('#bCopy').onclick = async () => { try { await navigator.clipboard.writeText(joinUrl()); $('#bCopy').textContent = '✅ Copied'; } catch { prompt('Copy this link:', joinUrl()); } };
   let stream = null, facing = 'environment', shot = null, editing = null, color = '';
@@ -559,7 +593,7 @@ function viewCheckin() {
     if (S.cars.some(c => c.num === num && c.id !== editing)) { msg.textContent = `Car #${num} is already taken.`; return; }
     let car = editing && carById(editing);
     if (car) {
-      if (divOf(car) !== divOf({ den }) && S.heats.some(h => h.lanes.includes(car.id))) { msg.textContent = 'This car is already scheduled, so it can’t switch between Scouts and Outlaw now.'; return; }
+      if (divOf(car) !== divOf({ den }) && inFinals(car.id)) { msg.textContent = 'This car is in the finals, so it can’t switch to Outlaw now.'; return; }
       Object.assign(car, { name, racer, den, num, color });
     } else { car = { id: uid(), num, name, racer, den, color, withdrawn: false, created: Date.now() }; S.cars.push(car); }
     S.nextNum = Math.max(S.nextNum, num + 1);
@@ -597,54 +631,45 @@ function viewCheckin() {
 }
 
 /* ================= PHONE CHECK-IN (on a family's phone) ================= */
-function viewJoin(hostId) {
-  hostId = hostId.replace(/[^a-z0-9]/gi, '');
-  const app = $('#app'), KEY = 'derby-mine-' + hostId;
+function viewJoin(code) {
+  code = code.replace(/[^a-z0-9]/g, '');
+  const app = $('#app'), KEY = 'derby-mine-' + code;
   const mine = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
   const setMine = list => { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch { try { localStorage.setItem(KEY, JSON.stringify(list.map(c => ({ ...c, photo: null })))); } catch {} } };
-  let p = null, conn = null, ready = false, closed = false, retryT = null, waiters = [], pendingReq = null;
+  let ready = false, closed = false, gone = false, online = false, retryT = null, offs = [], watched = new Set(), draftId = null;
   let editing = null, photo = null, color = '', screen = 'form', lastSaved = null;
 
   const status = (cls, text) => { const el = $('#jstatus'); if (el) el.innerHTML = `<span class="dot ${cls}"></span>${text}`; };
-  function connect() {
-    clearTimeout(retryT); ready = false;
-    try { conn?.close(); p?.destroy(); } catch {}
-    status('wait', 'Connecting to the race computer…');
-    loadScript('lib/peerjs.min.js').then(() => {
-      const me = p = new Peer({ debug: 0 });
-      me.on('open', () => {
-        const c = conn = me.connect(hostId, { reliable: true });
-        c.on('open', () => c.send({ type: 'hello' }));
-        c.on('data', onData);
-        c.on('close', () => { if (c === conn) { ready = false; retry(); } });
-        c.on('error', () => { if (c === conn) retry(); });
-      });
-      me.on('error', err => { if (me !== p) return;
-        status('bad', err.type === 'peer-unavailable' ? 'The race computer isn’t taking check-ins right now. Retrying…' : 'Connection trouble. Retrying…'); retry(); });
-    }).catch(() => { status('bad', 'Couldn’t load. Check your internet. Retrying…'); retry(); });
-    retryT = setTimeout(() => { if (!ready) { status('bad', 'Still trying to reach the race computer…'); connect(); } }, 15000);
+  function showStatus() {
+    if (gone) status('bad', 'This check-in code isn’t active. Scan the newest QR code.');
+    else if (!online) status('wait', 'Connecting…');
+    else if (closed) status('bad', 'Check-in is closed right now');
+    else if (ready) status('ok', 'Connected and ready to check in!');
   }
-  function retry() { clearTimeout(retryT); retryT = setTimeout(connect, 4000); }
-  function onData(d) {
-    if (!d) return;
-    if (d.type === 'welcome') {
-      clearTimeout(retryT); ready = true; closed = !d.open;
-      $('#jtitle').textContent = `${d.packName || ''} Pinewood Derby`;
-      status(closed ? 'bad' : 'ok', closed ? 'Check-in is closed right now' : 'Connected and ready to check in!');
-      waiters.splice(0).forEach(f => f());
-    } else if (pendingReq && d.reqId === pendingReq.id) {
-      const r = pendingReq; pendingReq = null; r.done(d);
-    }
+  async function connect() {
+    clearTimeout(retryT);
+    if (!phoneSetUp()) return status('bad', 'Phone check-in isn’t set up yet. Please see the check-in table.');
+    status('wait', 'Connecting…');
+    try {
+      const { db } = await cloud();
+      const live = db.ref('.info/connected'), ev = db.ref('events/' + code);
+      live.on('value', s => { online = !!s.val(); if (online || ready) showStatus(); });
+      ev.on('value', s => { const v = s.val(); ready = true; gone = !v; closed = !v?.open; if (v) $('#jtitle').textContent = `${v.packName} Pinewood Derby`; showStatus(); });
+      offs.push(() => { live.off(); ev.off(); });
+      mine().forEach(c => watchNum(c.id));
+    } catch (e) { console.error(e); status('bad', 'Can’t connect. Check your internet. Retrying…'); retryT = setTimeout(connect, 5000); }
   }
-  const whenReady = () => ready ? Promise.resolve() : new Promise(r => waiters.push(r));
-  function send(msg) {
-    return new Promise(async (resolve, reject) => {
-      const t0 = setTimeout(() => { pendingReq = null; reject(new Error('timeout')); }, 30000);
-      await whenReady();
-      const id = uid();
-      pendingReq = { id, done: d => { clearTimeout(t0); resolve(d); } };
-      try { conn.send({ ...msg, reqId: id }); } catch (e) { clearTimeout(t0); reject(new Error('timeout')); }
-    });
+  // the race computer replies with the car number, now or whenever it's next open
+  async function watchNum(id) {
+    if (watched.has(id)) return; watched.add(id);
+    const { db } = await cloud(), ref = db.ref(`nums/${code}/${id}`);
+    ref.on('value', s => { const v = s.val(); if (!v) return;
+      const list = mine(), c = list.find(x => x.id === id);
+      if (c) { Object.assign(c, { num: v.num, den: v.den }); setMine(list); }
+      if (lastSaved?.id === id) Object.assign(lastSaved, { num: v.num, den: v.den });
+      if (screen === 'done') render(); else showMine();
+    }, e => console.error(e));
+    offs.push(() => ref.off());
   }
 
   function render() {
@@ -656,8 +681,9 @@ function viewJoin(hostId) {
         ${c.photo ? `<img src="${c.photo}" style="width:100%;border-radius:12px;${colorOf(c) ? `border:6px solid ${colorOf(c).hex}` : ''}" alt="">` : ''}
         <p style="font-size:22px;font-weight:800;margin:12px 0 4px">${esc(c.name)}</p>
         <p class="muted" style="margin:0 0 12px">${esc(c.racer)}${c.den ? ' · ' + esc(c.den) : ''}</p>
-        <div class="muted">Your car number is</div><div class="bignum">#${c.num}</div>
-        <p>Show this to the check-in table when you drop off your car.</p>
+        ${c.num ? `<div class="muted">Your car number is</div><div class="bignum">#${c.num}</div>
+        <p>Show this to the check-in table when you drop off your car.</p>`
+        : `<div class="banner">Your car number will show up here once the race computer picks up your check-in. You can close this page and scan the code again later.</div>`}
         <button class="btn huge primary" id="jAnother">➕ Check in another car</button>
         <p><button class="btn" id="jEditLast">✏️ Fix something</button></p></div>`;
       $('#jAnother').onclick = () => { editing = null; photo = null; color = ''; screen = 'form'; render(); };
@@ -667,10 +693,9 @@ function viewJoin(hostId) {
     const e = editing && list.find(c => c.id === editing);
     if (e && color == null) color = e.color || '';
     $('#jbody').innerHTML = `
-      ${list.length && !e ? `<div class="card"><h2>Your cars</h2>${list.map(c => `<div class="mine">${c.photo ? `<img src="${c.photo}" alt="">` : '<span class="ph2">🏎️</span>'}
-        <div><b>#${c.num} ${esc(c.name)}</b><div class="muted small">${esc(c.racer)}${c.den ? ' · ' + esc(c.den) : ''}</div></div><button class="btn" data-edit="${c.id}">Edit</button></div>`).join('')}</div>` : ''}
+      <div id="jmine"></div>
       <div class="card">
-        <h2>${e ? `✏️ Edit car #${e.num}` : list.length ? '➕ Check in another car' : '🏁 Check in your car!'}</h2>
+        <h2>${e ? `✏️ Edit ${e.num ? 'car #' + e.num : 'your car'}` : list.length ? '➕ Check in another car' : '🏁 Check in your car!'}</h2>
         <label class="jphoto" for="jFile" id="jPhoto"></label>
         <input type="file" accept="image/*" capture="environment" id="jFile" hidden>
         <p class="muted small" style="margin:6px 0 0">Tip: turn your phone sideways 📱↔️ so the whole car fits.</p>
@@ -691,9 +716,16 @@ function viewJoin(hostId) {
     $('#jFile').onchange = async ev => { const f = ev.target.files[0]; ev.target.value = ''; if (!f) return; try { photo = await fileToJpeg(f); showPhoto(); $('#jmsg').textContent = ''; } catch { $('#jmsg').textContent = 'Couldn’t read that picture. Try again.'; } };
     $('#jIdea').onclick = () => { $('#jName').value = IDEAS[Math.floor(Math.random() * IDEAS.length)]; };
     bindSwatches($('#jColor'), () => color, v => { color = v; });
-    $$('[data-edit]').forEach(b => b.onclick = () => startEdit(b.dataset.edit));
+    showMine();
     if ($('#jCancel')) $('#jCancel').onclick = () => { editing = null; photo = null; color = ''; render(); };
     $('#jSend').onclick = submit;
+  }
+  // kept separate from the form so a number arriving doesn't wipe what someone is typing
+  function showMine() {
+    const el = $('#jmine'), list = mine(); if (!el) return;
+    el.innerHTML = list.length && !editing ? `<div class="card"><h2>Your cars</h2>${list.map(c => `<div class="mine">${c.photo ? `<img src="${c.photo}" alt="">` : '<span class="ph2">🏎️</span>'}
+      <div><b>${c.num ? '#' + c.num + ' ' : ''}${esc(c.name)}</b><div class="muted small">${esc(c.racer)}${c.den ? ' · ' + esc(c.den) : ''}${c.num ? '' : ' · number coming soon'}</div></div><button class="btn" data-edit="${c.id}">Edit</button></div>`).join('')}</div>` : '';
+    $$('[data-edit]', el).forEach(b => b.onclick = () => startEdit(b.dataset.edit));
   }
   function startEdit(id) { editing = id; photo = null; color = null; screen = 'form'; render(); window.scrollTo(0, 0); }
   async function submit() {
@@ -702,24 +734,27 @@ function viewJoin(hostId) {
     if (!name) { msg.textContent = '✏️ Give your car a name!'; $('#jName').focus(); return; }
     if (!racer) { msg.textContent = 'Who’s the racer?'; $('#jRacer').focus(); return; }
     if (!den) { msg.textContent = 'Pick a den or division.'; return; }
-    if (closed) { msg.textContent = 'Check-in is closed right now. Please see the check-in table.'; return; }
-    const id = editing || uid();
-    btn.disabled = true; msg.textContent = ready ? 'Sending…' : 'Waiting for the race computer…';
+    if (!phoneSetUp() || gone || closed) { msg.textContent = 'Check-in isn’t open right now. Please see the check-in table.'; return; }
+    const id = editing || (draftId ||= newHostId()); // same id on a retry, so a slow send can't make two cars
+    btn.disabled = true; msg.textContent = 'Sending…';
     try {
-      const r = await send({ type: 'checkin', car: { id, name, racer, den, color }, photo });
-      if (r.type !== 'saved') throw new Error(r.message || 'Something went wrong.');
-      const list = mine().filter(c => c.id !== id); lastSaved = { ...r.car, photo }; list.push(lastSaved); setMine(list);
-      editing = null; photo = null; color = ''; screen = 'done'; render(); window.scrollTo(0, 0);
+      await within(45000, (async () => { const { db, uid, now } = await cloud(); await db.ref(`cars/${code}/${id}`).set({ by: uid, name, racer, den, color: color || '', photo, at: now }); })());
+      const list = mine(), old = list.find(c => c.id === id);
+      lastSaved = { id, num: old?.num || null, name, racer, den, color: color || '', photo };
+      setMine([...list.filter(c => c.id !== id), lastSaved]);
+      editing = null; photo = null; color = ''; draftId = null; screen = 'done'; render(); window.scrollTo(0, 0);
+      watched.has(id) ? 0 : watchNum(id);
     } catch (err) {
-      msg.textContent = err.message === 'timeout' ? 'Couldn’t reach the race computer. Make sure you have signal and try again.' : err.message;
-      btn.disabled = false; if (err.message === 'timeout') connect();
+      console.error(err);
+      msg.textContent = denied(err) ? 'Check-in isn’t open right now. Please see the check-in table.' : 'That’s taking too long. Check your signal, then tap again. It won’t check your car in twice.';
+      btn.disabled = false;
     }
   }
   app.innerHTML = `<div class="jhead"><span class="flagstrip"></span><span id="jtitle">Pinewood Derby</span></div>
     <div class="jwrap"><p class="status" id="jstatus"></p><div id="jbody"></div></div>`;
   document.title = 'Car check-in – Pinewood Derby';
   render(); connect();
-  cleanupFns.push(() => { clearTimeout(retryT); try { conn?.close(); p?.destroy(); } catch {} });
+  cleanupFns.push(() => { clearTimeout(retryT); offs.forEach(f => f()); });
   return {};
 }
 
@@ -731,13 +766,12 @@ function viewRace() {
   const prel = phaseHeats('prelim'), q = queue();
   if (!S.cars.length) { app.innerHTML = `<div class="card"><h2>No cars yet</h2><p><a href="#checkin">Check in some cars</a> first (or add demo cars on the <a href="#setup">Setup</a> page to practice).</p></div>`; return; }
   if (!prel.length) {
-    const cnt = d => active.filter(c => divOf(c) === d).length, nS = cnt('scout'), nO = cnt('outlaw');
-    const line = (d, n) => n ? `<li><b>${DIVNAME[d]}:</b> ${n} car${n > 1 ? 's' : ''} → ${Math.max(n, L)} heats${n < L ? ' (fewer cars than lanes, so some lanes will be empty)' : ''}</li>` : '';
+    const n = active.length, nO = active.filter(c => divOf(c) === 'outlaw').length;
     app.innerHTML = `<div class="card"><h2>Build the race schedule</h2>
-      <p><b>${active.length}</b> cars checked in · <b>${L}</b> lanes</p>
-      <ul>${line('scout', nS)}${line('outlaw', nO)}</ul>
+      <p><b>${n}</b> cars checked in${nO ? ` (${n - nO} Scout, ${nO} Outlaw)` : ''} · <b>${L}</b> lanes · <b>${Math.max(n, L)}</b> heats</p>
+      ${n < L ? '<p class="banner">Fewer cars than lanes, so some lanes will be empty each heat.</p>' : ''}
       <p>Every car races <b>${L} times, once in every lane</b>, so no one gets stuck on a fast or slow lane. Cars are spread out so nobody races back-to-back, and they face as many different opponents as possible.
-      ${nO ? 'Scouts and Outlaw race in separate heats with separate standings and finals. Outlaw heats run after the Scout heats.' : ''}</p>
+      ${nO ? 'Outlaw cars race in the same heats as everyone else. They get their own standings and don’t qualify for the finals.' : ''}</p>
       <p class="muted small">Check in everyone you can before building. Late arrivals can still be added later.</p>
       <button class="btn big primary" id="bBuild" ${active.length < 2 ? 'disabled' : ''}>Build schedule 🏁</button></div>`;
     $('#bBuild').onclick = async () => { S.heats = buildPrelims(); S.skipFinals = {}; selHeatId = null; await save(); viewRace(); };
@@ -750,17 +784,17 @@ function viewRace() {
   const places = mode === 'time' ? heatPlaces({ ...h, mode, results: res }) : res;
 
   let html = '';
-  for (const d of DIVS) {
-    const late = unscheduled(d); if (!late.length || phaseHeats('final', d).length) continue;
-    html += `<div class="banner"><b>${late.length} ${DIVNAME[d]} car${late.length > 1 ? 's' : ''} not in the schedule:</b> ${late.map(c => '#' + c.num + ' ' + esc(c.name)).join(', ')}.<br>
-      <button class="btn" data-late="${d}" style="margin-top:8px">➕ Add heats for late cars</button>
+  const late = unscheduled();
+  if (late.length && !phaseHeats('final').length) {
+    html += `<div class="banner"><b>${late.length} car${late.length > 1 ? 's' : ''} not in the schedule:</b> ${late.map(c => '#' + c.num + ' ' + esc(c.name)).join(', ')}.<br>
+      <button class="btn" data-late style="margin-top:8px">➕ Add heats for late cars</button>
       <span class="muted small">Each late car gets one run per lane. Empty lanes are filled with “exhibition” cars whose runs don't count.</span>
       ${prel.some(x => x.done) ? '' : `<br><button class="btn" data-rebuild style="margin-top:8px">🔁 Rebuild whole schedule instead (nothing has raced yet)</button>`}</div>`;
   }
   html += `<section class="card"><div class="heat-head">
       <button class="btn" id="bPrev" ${idx <= 0 ? 'disabled' : ''}>◀</button>
       <h2>${heatLabel(h)}</h2>
-      ${h.phase === 'final' ? '<span class="pill gold">FINALS</span>' : ''}${hdiv(h) === 'outlaw' ? '<span class="pill outlaw">OUTLAW</span>' : ''}
+      ${h.phase === 'final' ? '<span class="pill gold">FINALS</span>' : ''}
       ${h.done ? '<span class="pill ok">✓ Done</span>' : h === q[0] ? '<span class="pill live">● Now racing</span>' : '<span class="pill">Upcoming</span>'}
       <span style="flex:1"></span>
       ${h !== q[0] && q[0] ? '<button class="btn" id="bNow">Jump to current heat</button>' : ''}
@@ -776,7 +810,7 @@ function viewRace() {
       return `<div class="lane ${mode === 'place' ? 'tap' : ''} ${colorOf(c) ? 'colored' : ''}" style="${ccVars(c)}" data-lane="${i}">
         <div class="lh">Lane ${i + 1}</div>${pimg(cid)}
         ${p != null ? `<div class="badge ${p <= 3 ? 'p' + p : ''}">${res[i] === 'DNF' ? 'DNF' : ord(p)}</div>` : ''}
-        <div class="cn">#${c.num} ${esc(c.name)}</div><div class="rn">${esc(c.racer)}${c.den ? ' · ' + esc(c.den) : ''}${h.exhib?.[i] ? ' · <b>exhibition</b>' : ''}</div>
+        <div class="cn">#${c.num} ${esc(c.name)}</div><div class="rn">${esc(c.racer)}${divOf(c) === 'outlaw' ? ' <span class="pill outlaw">Outlaw</span>' : c.den ? ' · ' + esc(c.den) : ''}${h.exhib?.[i] ? ' · <b>exhibition</b>' : ''}</div>
         <div class="ctl">${ctl}</div></div>`;
     }).join('')}</div>
     <div class="heat-actions">
@@ -788,37 +822,37 @@ function viewRace() {
   </section>`;
 
   for (const d of usedDivs()) {
-    const p = phaseHeats('prelim', d), f = phaseHeats('final', d), dn = multiDiv() ? DIVNAME[d] + ' ' : '';
-    if (p.every(x => x.done) && !f.length && !S.skipFinals[d]) {
+    const f = d === 'scout' ? phaseHeats('final') : [], dn = multiDiv() ? (d === 'scout' ? 'Scout ' : 'Outlaw ') : '';
+    if (d === 'scout' && prelimsDone() && !f.length && !S.skipFinals.scout) {
       const st = standings('prelim', d).filter(r => !r.car.withdrawn);
       const K = Math.max(1, Math.min(S.settings.finalists, st.length));
       const tie = st[K] && st[K].rank === st[K - 1]?.rank;
-      html += `<section class="card"><h2>🏆 ${dn}preliminary heats complete!</h2>
+      html += `<section class="card"><h2>🏆 Preliminary heats complete!</h2>
         <div class="row" style="align-items:end;max-width:640px"><div><label>Finalists</label><input type="number" data-k="${d}" min="2" max="${st.length}" value="${K}"></div>
         <div><button class="btn big gold" data-finals="${d}" ${st.length < 2 ? 'disabled' : ''}>Start ${dn}finals</button></div>
         <div><button class="btn" data-skip="${d}">No finals (prelims decide)</button></div></div>
         ${tie ? `<p class="banner" style="margin-top:12px">⚠️ There's a tie at the cutoff: ${st.filter(r => r.rank === st[K - 1].rank).map(r => '#' + r.car.num).join(', ')}. Consider raising the number of finalists.</p>` : ''}
-        <p class="muted">Finalists race again, once in each lane, with scores starting fresh:</p>
+        <p class="muted">Finalists race again, once in each lane, with scores starting fresh.${multiDiv() ? ' Outlaw cars don’t qualify.' : ''}</p>
         <ol>${st.slice(0, K).map(r => `<li>#${r.car.num} <b>${esc(r.car.name)}</b> (${esc(r.car.racer)}) <span class="muted">${scoreText(r)}</span></li>`).join('')}</ol></section>`;
     }
     if (divFinished(d)) {
       const w = finalRanking(d)[0];
       if (w) html += `<section class="card"><h2>🏆 ${dn}${f.length ? 'finals' : 'racing'} complete!</h2><p style="font-size:20px">Champion: <b>#${w.car.num} ${esc(w.car.name)}</b> (${esc(w.car.racer)})</p>
-        ${S.skipFinals[d] && !f.length ? `<button class="btn" data-unskip="${d}">Run finals after all</button>` : ''}
+        ${d === 'scout' && S.skipFinals.scout && !f.length ? `<button class="btn" data-unskip="${d}">Run finals after all</button>` : ''}
         <p>See <a href="#standings">Standings</a> for full results.</p></section>`;
     }
   }
 
   html += `<section class="card"><h2>All heats</h2><div style="overflow-x:auto"><table><thead><tr><th>Heat</th>${[...Array(L)].map((_, i) => `<th>Lane ${i + 1}</th>`).join('')}<th></th></tr></thead><tbody>
     ${S.heats.map(x => { const pl = x.done ? heatPlaces(x) : [];
-      return `<tr class="click ${x.id === selHeatId ? 'sel' : ''}" data-h="${x.id}"><td><b>${hdiv(x) === 'outlaw' ? 'O' : ''}${x.phase === 'final' ? 'F' : ''}${phaseHeats(x.phase, hdiv(x)).indexOf(x) + 1}</b></td>
+      return `<tr class="click ${x.id === selHeatId ? 'sel' : ''}" data-h="${x.id}"><td><b>${x.phase === 'final' ? 'F' : ''}${phaseHeats(x.phase).indexOf(x) + 1}</b></td>
       ${x.lanes.map((cid, i) => { const c = carById(cid); return `<td>${c ? `<span class="lc" title="${esc(c.name)}" style="${c.withdrawn ? 'text-decoration:line-through' : ''}${x.exhib?.[i] ? ';font-style:italic' : ''}">#${c.num}${pl[i] ? `<sup> ${ord(pl[i])}</sup>` : ''}</span>` : '<span class="muted">—</span>'}</td>`; }).join('')}
       <td>${x.done ? '<span class="pill ok">✓</span>' : x === q[0] ? '<span class="pill live">now</span>' : x === q[1] ? '<span class="pill">on deck</span>' : ''}</td></tr>`; }).join('')}
     </tbody></table></div>
-    <p class="muted small">O = Outlaw · F = Finals · <i>italic</i> = exhibition run (doesn’t count)</p>
+    <p class="muted small">F = Finals · <i>italic</i> = exhibition run (doesn’t count)</p>
     <details style="margin-top:16px"><summary>Schedule tools</summary><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
       <button class="btn danger" data-rebuild>🔁 Rebuild schedule (erases ALL results)</button>
-      ${usedDivs().filter(d => phaseHeats('final', d).length).map(d => `<button class="btn danger" data-nofinals="${d}">Cancel ${multiDiv() ? DIVNAME[d] + ' ' : ''}finals (erases those results)</button>`).join('')}
+      ${phaseHeats('final').length ? '<button class="btn danger" data-nofinals>Cancel finals (erases finals results)</button>' : ''}
     </div></details></section>`;
   app.innerHTML = html;
 
@@ -858,20 +892,19 @@ function viewRace() {
     S.heats = buildPrelims(); S.skipFinals = {};
     for (const k in pending) delete pending[k]; selHeatId = null; await save(); viewRace();
   });
-  $$('[data-nofinals]').forEach(b => b.onclick = async () => { if (!confirm('Cancel these finals and erase their results?')) return; S.heats = S.heats.filter(x => !(x.phase === 'final' && hdiv(x) === b.dataset.nofinals)); selHeatId = null; await save(); viewRace(); });
+  $$('[data-nofinals]').forEach(b => b.onclick = async () => { if (!confirm('Cancel these finals and erase their results?')) return; S.heats = S.heats.filter(x => x.phase !== 'final'); selHeatId = null; await save(); viewRace(); });
   $$('[data-skip]').forEach(b => b.onclick = async () => { S.skipFinals[b.dataset.skip] = true; await save(); viewRace(); });
   $$('[data-unskip]').forEach(b => b.onclick = async () => { delete S.skipFinals[b.dataset.unskip]; await save(); viewRace(); });
   $$('[data-late]').forEach(b => b.onclick = async () => {
-    const d = b.dataset.late, lateIds = unscheduled(d).map(c => c.id), sched = buildRotation(lateIds, L);
-    const fillers = shuffle(S.cars.filter(c => !c.withdrawn && divOf(c) === d && !lateIds.includes(c.id))), used = new Map(fillers.map(c => [c.id, 0]));
-    // new heats go right after this division's last prelim heat
-    let at = S.heats.reduce((a, x, i) => x.phase === 'prelim' && hdiv(x) === d ? i + 1 : a, 0);
+    const lateIds = unscheduled().map(c => c.id), sched = buildRotation(lateIds, L);
+    const fillers = shuffle(S.cars.filter(c => !c.withdrawn && !lateIds.includes(c.id))), used = new Map(fillers.map(c => [c.id, 0]));
+    let at = phaseHeats('prelim').length;
     for (const lanes of sched) {
       const ex = lanes.map(() => false);
       lanes.forEach((cid, i) => { if (cid) return;
         const pick = [...fillers].sort((a, b) => used.get(a.id) - used.get(b.id)).find(c => !lanes.includes(c.id));
         if (pick) { lanes[i] = pick.id; ex[i] = true; used.set(pick.id, used.get(pick.id) + 1); } });
-      S.heats.splice(at++, 0, mkHeat('prelim', d, lanes, ex.some(Boolean) ? ex : null));
+      S.heats.splice(at++, 0, mkHeat('prelim', lanes, ex.some(Boolean) ? ex : null));
     }
     selHeatId = null; await save(); viewRace();
   });
@@ -880,7 +913,7 @@ function viewRace() {
     const d = b.dataset.finals, st = standings('prelim', d).filter(r => !r.car.withdrawn);
     const K = Math.max(2, Math.min(+$(`[data-k="${d}"]`).value || 2, st.length));
     S.settings.finalists = K;
-    buildRotation(st.slice(0, K).map(r => r.car.id), L).forEach(l => S.heats.push(mkHeat('final', d, l)));
+    buildRotation(st.slice(0, K).map(r => r.car.id), L).forEach(l => S.heats.push(mkHeat('final', l)));
     selHeatId = null; await save(); viewRace(); window.scrollTo({ top: 0 });
   });
 }
@@ -890,14 +923,14 @@ let stTab = 'prelim:scout';
 function viewStandings() {
   const app = $('#app'), timeMode = S.settings.scoring === 'time';
   const tabs = [];
-  for (const d of usedDivs()) { tabs.push([`prelim:${d}`, multiDiv() ? `${DIVNAME[d]} prelims` : 'Preliminary rounds']); if (phaseHeats('final', d).length) tabs.push([`final:${d}`, multiDiv() ? `${DIVNAME[d]} finals` : 'Finals']); }
+  for (const d of usedDivs()) { tabs.push([`prelim:${d}`, d === 'outlaw' ? 'Outlaw' : multiDiv() ? 'Scout prelims' : 'Preliminary rounds']); if (d === 'scout' && phaseHeats('final').length) tabs.push(['final:scout', multiDiv() ? 'Scout finals' : 'Finals']); }
   tabs.push(['den', 'By den']);
   if (!tabs.some(t => t[0] === stTab)) stTab = tabs[0][0];
   const table = (rows, showRank = true) => rows.length ? `<div style="overflow-x:auto"><table><thead><tr><th>#</th><th></th><th>Car</th><th>Racer</th><th>Den</th><th>Runs</th>
-     ${timeMode ? '<th>Avg time</th><th>Best</th>' : '<th>Points</th><th>Avg place</th><th>1st places</th>'}</tr></thead><tbody>
+     ${timeMode ? '<th>Avg time</th><th>Best</th>' : rows[0].byBeat ? '<th>Scouts beaten</th><th>Win rate</th>' : '<th>Points</th><th>Avg place</th><th>1st places</th>'}</tr></thead><tbody>
      ${rows.map((r, i) => `<tr><td class="rank">${showRank ? r.rank : i + 1}</td><td>${pimg(r.car.id, 'thumb')}</td><td><b>#${r.car.num} ${esc(r.car.name)}</b>${r.car.withdrawn ? ' <span class="pill">withdrawn</span>' : ''}</td>
       <td>${esc(r.car.racer)}</td><td>${esc(r.car.den)}</td><td>${r.runs}</td>
-      ${timeMode ? `<td>${r.avgTime?.toFixed(3) ?? ''}</td><td>${r.best?.toFixed(3) ?? '—'}</td>` : `<td><b>${r.pts}</b></td><td>${r.avgPts.toFixed(2)}</td><td>${r.firsts}</td>`}</tr>`).join('')}
+      ${timeMode ? `<td>${r.avgTime?.toFixed(3) ?? ''}</td><td>${r.best?.toFixed(3) ?? '—'}</td>` : r.byBeat ? `<td><b>${r.beat}</b> of ${r.faced}</td><td>${Math.round(r.pct * 100)}%</td>` : `<td><b>${r.pts}</b></td><td>${r.avgPts.toFixed(2)}</td><td>${r.firsts}</td>`}</tr>`).join('')}
      </tbody></table></div>` : '<p class="muted">No results yet.</p>';
   let body = '';
   if (stTab === 'den') {
@@ -908,12 +941,12 @@ function viewStandings() {
   app.innerHTML = `<section class="card"><div class="tabs">
     ${tabs.map(([k, l]) => `<button class="btn ${stTab === k ? 'primary' : ''}" data-t="${k}">${l}</button>`).join('')}
     <span style="flex:1"></span><button class="btn" id="bCsv">⬇ Download CSV</button></div>
-    <p class="muted small">${timeMode ? 'Ranked by average time (fastest first).' : 'Ranked by points: 1st place = 1 point, 2nd = 2, and so on. Lowest total wins. Ties are broken by number of 1st-place finishes.'}</p>
+    <p class="muted small">${timeMode ? 'Ranked by average time (fastest first).' : multiDiv() && stTab !== 'final:scout' && stTab !== 'prelim:outlaw' ? 'Scouts are ranked by how many of the Scouts they raced against they beat, so finishing behind an Outlaw never counts against them.' : 'Ranked by points: 1st place = 1 point, 2nd = 2, and so on. Lowest total wins. Ties are broken by number of 1st-place finishes.'}</p>
     ${body}</section>`;
   $$('[data-t]').forEach(b => b.onclick = () => { stTab = b.dataset.t; viewStandings(); });
   $('#bCsv').onclick = () => {
-    const rows = [['Division', 'Phase', 'Rank', 'Car #', 'Car name', 'Racer', 'Den', 'Runs', 'Points', 'Avg place', 'Firsts', 'Avg time', 'Best time']];
-    for (const d of DIVS) for (const p of ['prelim', 'final']) standings(p, d).forEach(r => rows.push([DIVNAME[d], p, r.rank, r.car.num, r.car.name, r.car.racer, r.car.den, r.runs, r.pts, r.avgPts.toFixed(2), r.firsts, r.avgTime?.toFixed(3) ?? '', r.best?.toFixed(3) ?? '']));
+    const rows = [['Division', 'Phase', 'Rank', 'Car #', 'Car name', 'Racer', 'Den', 'Runs', 'Points', 'Avg place', 'Firsts', 'Same-division cars beaten', 'Same-division cars raced', 'Avg time', 'Best time']];
+    for (const d of DIVS) for (const p of ['prelim', 'final']) standings(p, d).forEach(r => rows.push([DIVNAME[d], p, r.rank, r.car.num, r.car.name, r.car.racer, r.car.den, r.runs, r.pts, r.avgPts.toFixed(2), r.firsts, r.beat, r.faced, r.avgTime?.toFixed(3) ?? '', r.best?.toFixed(3) ?? '']));
     download('derby-standings.csv', rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n'), 'text/csv');
   };
 }
@@ -927,36 +960,35 @@ function viewDisplay() {
     clearTimeout(podTimer); document.body.classList.toggle('dark', S.settings.screenTheme === 'dark');
     const q = queue(), prel = phaseHeats('prelim'), divs = usedDivs(), multi = multiDiv();
     const allDone = divs.length > 0 && divs.every(divFinished);
-    const st = !prel.length ? 'Check-in open' : allDone ? 'Final results' : q[0]?.phase === 'final' ? (multi ? DIVNAME[hdiv(q[0])] + ' finals' : 'Finals')
+    const st = !prel.length ? 'Check-in open' : allDone ? 'Final results' : q[0]?.phase === 'final' ? 'Finals'
       : `${prel.filter(h => h.done).length} of ${prel.length} heats complete`;
     let body;
     const laneCard = (h, i) => { const c = carById(h.lanes[i]);
       if (!c || c.withdrawn) return `<div class="dlane empty"><div class="lh">LANE ${i + 1}</div>empty</div>`;
       return `<div class="dlane" style="${ccVars(c)}"><div class="lh">LANE ${i + 1}</div><div class="imgw">${photos.get(c.id) ? `<img src="${photos.get(c.id)}" alt="">` : '🏎️'}</div>
         <div><div class="cn">#${c.num} ${esc(c.name)}</div><div class="rn">${esc(c.racer)}${c.den ? ' · ' + esc(c.den) : ''}</div></div></div>`; };
-    const board = (phase, d, n) => standings(phase, d).slice(0, n).map(r => `<div class="lb" style="${ccVars(r.car)}"><div class="rk">${r.rank}</div>${dimg(r.car.id)}<div class="nm"><b>#${r.car.num} ${esc(r.car.name)}</b><i>${esc(r.car.racer)}</i></div><div class="sc">${scoreText(r)}<small>${r.runs} run${r.runs === 1 ? '' : 's'}</small></div></div>`).join('') || '<p style="color:var(--dmuted);font-size:2.4vh;font-weight:700">Results will show up here after the first heat.</p>';
+    const board = (phase, d, n) => standings(phase, d).slice(0, n).map(r => `<div class="lb" style="${ccVars(r.car)}"><div class="rk">${r.rank}</div>${dimg(r.car.id)}<div class="nm"><b>#${r.car.num} ${esc(r.car.name)}</b><i>${esc(r.car.racer)}</i></div><div class="sc">${r.byBeat ? `${r.beat} of ${r.faced}<small>Scouts beaten</small>` : `${scoreText(r)}<small>${r.runs} run${r.runs === 1 ? '' : 's'}</small>`}</div></div>`).join('') || '<p style="color:var(--dmuted);font-size:2.4vh;font-weight:700">Results will show up here after the first heat.</p>';
     if (!prel.length) {
       const cars = S.cars.filter(c => !c.withdrawn).sort((a, b) => a.num - b.num);
       const wall = `<div class="dsec" style="flex:1;min-height:0;display:flex;flex-direction:column"><h3><b>${cars.length}</b> racers checked in</h3>
         ${cars.length ? `<div class="wall">${cars.map(c => `<div class="w" style="${ccVars(c)}">${dimg(c.id)}<b>#${c.num} ${esc(c.name)}</b></div>`).join('')}</div>` : '<div class="center"><h2>Pinewood Derby</h2><p>Check in your car to get started!</p></div>'}</div>`;
-      body = S.settings.phoneCheckin ? `<div class="dbody"><div class="dmain">${wall}</div><div class="dside"><h3>📱 Check in from your phone</h3><div class="qr" id="dqr"></div><p>Scan with your phone's camera to snap a picture and name your car!</p></div></div>` : wall;
+      body = phonesOn() ? `<div class="dbody"><div class="dmain">${wall}</div><div class="dside"><h3>📱 Check in from your phone</h3><div class="qr" id="dqr"></div><p>Scan with your phone's camera to snap a picture and name your car!</p></div></div>` : wall;
     } else if (allDone) {
       const d = divs[podIdx % divs.length], top = finalRanking(d);
       const pod = (r, cls, n) => r ? `<div class="pod ${cls}" style="${ccVars(r.car)}">${dimg(r.car.id)}<div class="cn">#${r.car.num} ${esc(r.car.name)}</div><div class="rn">${esc(r.car.racer)}</div><div class="blk">${n}</div></div>` : '';
-      body = `<div class="center"><h2>🏆 ${multi ? DIVNAME[d] + ' Champions' : 'Champions!'} 🏆</h2><div class="podium">${pod(top[1], 's', 2)}${pod(top[0], 'g', 1)}${pod(top[2], 'b', 3)}</div></div>
+      body = `<div class="center"><h2>🏆 ${multi ? (d === 'scout' ? 'Scout' : 'Outlaw') + ' Champions' : 'Champions!'} 🏆</h2><div class="podium">${pod(top[1], 's', 2)}${pod(top[0], 'g', 1)}${pod(top[2], 'b', 3)}</div></div>
         <div class="confetti">${[...Array(60)].map(() => `<i style="left:${Math.random() * 100}%;background:hsl(${Math.random() * 360},90%,60%);animation-duration:${3 + Math.random() * 4}s;animation-delay:${-Math.random() * 6}s"></i>`).join('')}</div>`;
       if (divs.length > 1) podTimer = setTimeout(() => { podIdx++; render(); }, 12000);
     } else if (!q.length) {
-      const d = divs.find(x => !divFinished(x)) || divs[0];
-      body = `<div class="dbody"><div class="center"><h2>${multi ? DIVNAME[d] + ' prelims' : 'Prelims'} complete!</h2><p>Finals are coming up next…</p></div>
-        <div class="dside"><h3>Top racers</h3>${board('prelim', d, 8)}</div></div>`;
+      body = `<div class="dbody"><div class="center"><h2>Prelims complete!</h2><p>Finals are coming up next…</p></div>
+        <div class="dside"><h3>${multi ? 'Top Scouts' : 'Top racers'}</h3>${board('prelim', 'scout', 8)}</div></div>`;
     } else {
-      const [now, deck, hole] = q, nd = hdiv(now);
+      const [now, deck, hole] = q, fin = now.phase === 'final';
       body = `<div class="dbody"><div class="dmain">
         <div class="dsec dnow"><h3>${now.phase === 'final' ? '🏆 ' : ''}Now racing · <b>${heatLabel(now)}</b></h3><div class="dlanes" style="--n:${now.lanes.length}">${now.lanes.map((_, i) => laneCard(now, i)).join('')}</div></div>
         ${deck ? `<div class="dsec ddeck"><h3>On deck · <b>${heatLabel(deck)}</b></h3><div class="dlanes" style="--n:${deck.lanes.length}">${deck.lanes.map((_, i) => laneCard(deck, i)).join('')}</div></div>` : ''}
         ${hole ? `<div class="dsec dhole"><h3 style="display:inline;margin-right:1vw">In the hole · <b>${heatLabel(hole)}</b></h3>${hole.lanes.map((cid, i) => { const c = carById(cid); return c && !c.withdrawn ? `<span style="${ccVars(c)}">L${i + 1}: #${c.num} ${esc(c.name)}</span>` : ''; }).join('')}</div>` : ''}
-        </div><div class="dside"><h3>${multi ? DIVNAME[nd] + ' ' : ''}${now.phase === 'final' ? 'Finals' : 'Leaderboard'}</h3>${board(now.phase, nd, 8)}</div></div>`;
+        </div><div class="dside"><h3>${fin ? 'Finals' : multi ? 'Scouts' : 'Leaderboard'}</h3>${board(now.phase, 'scout', multi && !fin ? 5 : 8)}${multi && !fin ? `<h3 style="margin-top:2vh">Outlaw</h3>${board('prelim', 'outlaw', 3)}` : ''}</div></div>`;
     }
     app.innerHTML = `<div class="disp"><div class="dh"><div class="ck"></div><h1>${esc(S.settings.packName)} Pinewood Derby</h1><div class="st">${st}</div></div>${body}</div>
       <button class="btn fsbtn" id="bFs">⛶ Full screen</button>`;
@@ -1001,14 +1033,14 @@ function viewSetup() {
     <div class="row"><div><label>Big Screen look</label><select id="sTheme">
       <option value="light" ${st.screenTheme !== 'dark' ? 'selected' : ''}>Light, high contrast (best for a bright room)</option>
       <option value="dark" ${st.screenTheme === 'dark' ? 'selected' : ''}>Dark (best for a dark room)</option></select></div><div></div></div>
-    <p class="muted small">Cars in the <b>Outlaw</b> den race as their own division, with separate heats, standings and finals.</p>
+    <p class="muted small"><b>Outlaw</b> cars race in the same heats as everyone else, but have their own standings and don’t qualify for the finals.</p>
   </section>
   <section class="card"><h2>📱 Phone check-in</h2>
     <label style="display:flex;gap:10px;align-items:center;font-weight:600"><input type="checkbox" id="sPhone" ${st.phoneCheckin ? 'checked' : ''} style="width:22px;height:22px"> Let families check in from their own phones</label>
     <p><span data-hoststatus>${hostStatusHtml()}</span></p>
-    <p class="muted small">Keep the app open on this computer (any page, including the Big Screen) while phones check in. Phones connect straight to this computer.
-    The free PeerJS service only helps them find each other; car names and photos don't go through it.</p>
-    <button class="btn" id="bNewCode">🔄 New check-in code</button> <span class="muted small">Use this if you restore a backup on a second computer, or to stop old links from working.</span>
+    <p class="muted small">Phones only need internet. Families can check in ahead of time, even from home with this computer off; cars show up here and get their numbers when the app is next open.
+    Check-ins pass through your Firebase project. Once this computer has a car, its name and photo are deleted online.</p>
+    <button class="btn" id="bNewCode">🔄 New check-in code</button> <span class="muted small">Use this if you move to a different computer or browser, or to stop old links from working. Check-ins still waiting on the old code are deleted.</span>
   </section>
   <section class="card"><h2>📺 Race day setup</h2>
     <ol>
@@ -1031,14 +1063,14 @@ function viewSetup() {
       <button class="btn danger" id="bReset">🗑 Erase everything</button>
     </div>
   </section>`;
-  const set = async (k, v) => { st[k] = v; await save(); $('#brandName').textContent = `${st.packName} Pinewood Derby`; };
+  const set = async (k, v) => { st[k] = v; await save(); $('#brandName').textContent = `${st.packName} Pinewood Derby`; if (k === 'packName') { clearTimeout(set.t); set.t = setTimeout(syncHost, 800); } };
   $('#sPack').oninput = e => set('packName', e.target.value.trim() || 'Pack');
   $('#sLanes').onchange = e => set('lanes', Math.max(2, Math.min(12, +e.target.value || 4)));
   $('#sScore').onchange = e => set('scoring', e.target.value);
   $('#sFin').onchange = e => set('finalists', Math.max(2, +e.target.value || 4));
   $('#sTheme').onchange = e => set('screenTheme', e.target.value);
   $('#sPhone').onchange = async e => { await set('phoneCheckin', e.target.checked); syncHost(); };
-  $('#bNewCode').onclick = async () => { if (!confirm('Make a new check-in code? The old QR code and link will stop working.')) return; await set('hostId', newHostId()); syncHost(); };
+  $('#bNewCode').onclick = async () => { if (!confirm('Make a new check-in code? The old QR code and link will stop working, and any check-ins still waiting on it are deleted.')) return; const old = S.settings.hostId; await set('hostId', newHostId()); syncHost(); if (!await wipeCloud(old, true)) alert('The new code is ready, but the old one couldn’t be closed. It may belong to another computer, or the internet may be down.'); };
   $('#bBackup').onclick = () => download(`derby-backup-${new Date().toISOString().slice(0, 16).replace(':', '')}.json`, JSON.stringify({ app: 'pinewood-derby', version: 2, state: S, photos: Object.fromEntries(photos) }), 'application/json');
   const readFile = f => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => { try { const d = JSON.parse(r.result); if (d.app !== 'pinewood-derby') throw 0; res(d); } catch { rej(); } }; r.readAsText(f); });
   $('#fRestore').onchange = async e => {
@@ -1071,8 +1103,10 @@ function viewSetup() {
   };
   $('#bReset').onclick = async () => {
     if (prompt('This erases all cars, photos and results on this computer.\nType ERASE to confirm.') !== 'ERASE') return;
+    const wiped = await wipeCloud(S.settings.hostId);
     const keep = { phoneCheckin: S.settings.phoneCheckin, hostId: S.settings.hostId };
-    S = DEFAULT(); Object.assign(S.settings, keep); photos = new Map(); await DB.clear('photos'); await DB.put('kv', 'state', S); bc.postMessage({ type: 'all' }); selHeatId = null; go();
+    S = DEFAULT(); Object.assign(S.settings, keep); photos = new Map(); await DB.clear('photos'); await DB.put('kv', 'state', S); bc.postMessage({ type: 'all' }); selHeatId = null; go(); syncHost();
+    if (!wiped) alert('Everything on this computer is erased, but the online check-in data couldn’t be. Check the internet and erase again.');
   };
 }
 function demoCar(num, i) {
