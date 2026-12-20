@@ -150,6 +150,7 @@ body.dark .dlane:not([style*="--cc"]) .lh{color:#0a1222}
 .wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(18vh,1fr));gap:1.4vh;overflow:hidden;align-content:start}
 .wall .w{background:var(--dcard);border-radius:1.4vh;padding:.8vh;text-align:center;border:.4vh solid var(--cb,var(--dline));box-shadow:var(--dshade)}
 .wall img,.wall .noimg{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:1vh;background:var(--dimg);display:flex;align-items:center;justify-content:center;font-size:5vh}
+.wall i{display:block;font-style:normal;font-weight:700;font-size:1.8vh;line-height:1.15;color:var(--dmuted);overflow-wrap:break-word}
 .wall b{display:block;font-size:2.3vh;line-height:1.1;margin-top:.5vh;overflow-wrap:break-word}
 .center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 .center h2{font-size:7vh;margin:0 0 2vh;color:var(--dhot)}
@@ -271,6 +272,9 @@ async function setPhoto(id, data) { if (data) { photos.set(id, data); await DB.p
 const nextFreeNum = () => { let n = Math.max(1, S.nextNum); while (S.cars.some(c => c.num === n)) n++; return n; };
 
 /* ---------- race logic ---------- */
+// the racer's name is the headline; the car's name goes under it (or stands in if no racer was entered)
+const bigName = c => esc(c.racer || c.name);
+const subLine = (c, ...more) => [c.racer && esc(c.name), ...more].filter(Boolean).join(' · ');
 const carById = id => S.cars.find(c => c.id === id);
 const racing = (h, i) => { const c = carById(h.lanes[i]); return c && !c.withdrawn; };
 
@@ -605,7 +609,7 @@ function viewCheckin() {
   $('#bDel').onclick = async () => {
     const c = carById(editing); if (!c) return;
     if (S.heats.some(h => h.lanes.includes(c.id))) { alert('This car is already in the race schedule. Use “Withdraw” instead, or rebuild the schedule.'); return; }
-    if (!confirm(`Delete ${c.name} (#${c.num})?`)) return;
+    if (!confirm(`Delete #${c.num} ${c.racer || c.name}?`)) return;
     S.cars = S.cars.filter(x => x !== c); await setPhoto(c.id, null); await save(); resetForm(); renderList();
   };
   $('#bWd').onclick = async () => { const c = carById(editing); if (!c) return; c.withdrawn = !c.withdrawn; await save(); resetForm(); renderList(); };
@@ -622,7 +626,7 @@ function viewCheckin() {
     $('#count').textContent = S.cars.filter(c => !c.withdrawn).length;
     const cars = [...S.cars].sort((a, b) => b.num - a.num);
     $('#list').innerHTML = cars.length ? cars.map(c => `<div class="carc ${c.withdrawn ? 'wd' : ''} ${divOf(c)} ${colorOf(c) ? 'colored' : ''}" style="${ccVars(c)}" data-id="${c.id}">${pimg(c.id)}<span class="num">#${c.num}</span>${c.phone ? '<span class="tag" title="Checked in from a phone">📱</span>' : ''}
-      <div class="cn">${esc(c.name)}</div><div class="rn">${esc(c.racer)}${c.den ? ' · ' + esc(c.den) : ''}${c.withdrawn ? ' · withdrawn' : ''}</div></div>`).join('')
+      <div class="cn">${bigName(c)}</div><div class="rn">${subLine(c, esc(c.den), c.withdrawn && 'withdrawn')}</div></div>`).join('')
       : '<p class="muted">No cars yet. Be the first!</p>';
     $$('.carc', $('#list')).forEach(el => el.onclick = () => edit(el.dataset.id));
   }
@@ -786,7 +790,7 @@ function viewRace() {
   let html = '';
   const late = unscheduled();
   if (late.length && !phaseHeats('final').length) {
-    html += `<div class="banner"><b>${late.length} car${late.length > 1 ? 's' : ''} not in the schedule:</b> ${late.map(c => '#' + c.num + ' ' + esc(c.name)).join(', ')}.<br>
+    html += `<div class="banner"><b>${late.length} car${late.length > 1 ? 's' : ''} not in the schedule:</b> ${late.map(c => '#' + c.num + ' ' + bigName(c)).join(', ')}.<br>
       <button class="btn" data-late style="margin-top:8px">➕ Add heats for late cars</button>
       <span class="muted small">Each late car gets one run per lane. Empty lanes are filled with “exhibition” cars whose runs don't count.</span>
       ${prel.some(x => x.done) ? '' : `<br><button class="btn" data-rebuild style="margin-top:8px">🔁 Rebuild whole schedule instead (nothing has raced yet)</button>`}</div>`;
@@ -810,7 +814,7 @@ function viewRace() {
       return `<div class="lane ${mode === 'place' ? 'tap' : ''} ${colorOf(c) ? 'colored' : ''}" style="${ccVars(c)}" data-lane="${i}">
         <div class="lh">Lane ${i + 1}</div>${pimg(cid)}
         ${p != null ? `<div class="badge ${p <= 3 ? 'p' + p : ''}">${res[i] === 'DNF' ? 'DNF' : ord(p)}</div>` : ''}
-        <div class="cn">#${c.num} ${esc(c.name)}</div><div class="rn">${esc(c.racer)}${divOf(c) === 'outlaw' ? ' <span class="pill outlaw">Outlaw</span>' : c.den ? ' · ' + esc(c.den) : ''}${h.exhib?.[i] ? ' · <b>exhibition</b>' : ''}</div>
+        <div class="cn">#${c.num} ${bigName(c)}</div><div class="rn">${subLine(c, divOf(c) === 'outlaw' ? '<span class="pill outlaw">Outlaw</span>' : esc(c.den), h.exhib?.[i] && '<b>exhibition</b>')}</div>
         <div class="ctl">${ctl}</div></div>`;
     }).join('')}</div>
     <div class="heat-actions">
@@ -833,11 +837,11 @@ function viewRace() {
         <div><button class="btn" data-skip="${d}">No finals (prelims decide)</button></div></div>
         ${tie ? `<p class="banner" style="margin-top:12px">⚠️ There's a tie at the cutoff: ${st.filter(r => r.rank === st[K - 1].rank).map(r => '#' + r.car.num).join(', ')}. Consider raising the number of finalists.</p>` : ''}
         <p class="muted">Finalists race again, once in each lane, with scores starting fresh.${multiDiv() ? ' Outlaw cars don’t qualify.' : ''}</p>
-        <ol>${st.slice(0, K).map(r => `<li>#${r.car.num} <b>${esc(r.car.name)}</b> (${esc(r.car.racer)}) <span class="muted">${scoreText(r)}</span></li>`).join('')}</ol></section>`;
+        <ol>${st.slice(0, K).map(r => `<li>#${r.car.num} <b>${bigName(r.car)}</b> ${r.car.racer ? `(${esc(r.car.name)})` : ''} <span class="muted">${scoreText(r)}</span></li>`).join('')}</ol></section>`;
     }
     if (divFinished(d)) {
       const w = finalRanking(d)[0];
-      if (w) html += `<section class="card"><h2>🏆 ${dn}${f.length ? 'finals' : 'racing'} complete!</h2><p style="font-size:20px">Champion: <b>#${w.car.num} ${esc(w.car.name)}</b> (${esc(w.car.racer)})</p>
+      if (w) html += `<section class="card"><h2>🏆 ${dn}${f.length ? 'finals' : 'racing'} complete!</h2><p style="font-size:20px">Champion: <b>#${w.car.num} ${bigName(w.car)}</b> ${w.car.racer ? `(${esc(w.car.name)})` : ''}</p>
         ${d === 'scout' && S.skipFinals.scout && !f.length ? `<button class="btn" data-unskip="${d}">Run finals after all</button>` : ''}
         <p>See <a href="#standings">Standings</a> for full results.</p></section>`;
     }
@@ -846,7 +850,7 @@ function viewRace() {
   html += `<section class="card"><h2>All heats</h2><div style="overflow-x:auto"><table><thead><tr><th>Heat</th>${[...Array(L)].map((_, i) => `<th>Lane ${i + 1}</th>`).join('')}<th></th></tr></thead><tbody>
     ${S.heats.map(x => { const pl = x.done ? heatPlaces(x) : [];
       return `<tr class="click ${x.id === selHeatId ? 'sel' : ''}" data-h="${x.id}"><td><b>${x.phase === 'final' ? 'F' : ''}${phaseHeats(x.phase).indexOf(x) + 1}</b></td>
-      ${x.lanes.map((cid, i) => { const c = carById(cid); return `<td>${c ? `<span class="lc" title="${esc(c.name)}" style="${c.withdrawn ? 'text-decoration:line-through' : ''}${x.exhib?.[i] ? ';font-style:italic' : ''}">#${c.num}${pl[i] ? `<sup> ${ord(pl[i])}</sup>` : ''}</span>` : '<span class="muted">—</span>'}</td>`; }).join('')}
+      ${x.lanes.map((cid, i) => { const c = carById(cid); return `<td>${c ? `<span class="lc" title="${bigName(c)}" style="${c.withdrawn ? 'text-decoration:line-through' : ''}${x.exhib?.[i] ? ';font-style:italic' : ''}">#${c.num}${pl[i] ? `<sup> ${ord(pl[i])}</sup>` : ''}</span>` : '<span class="muted">—</span>'}</td>`; }).join('')}
       <td>${x.done ? '<span class="pill ok">✓</span>' : x === q[0] ? '<span class="pill live">now</span>' : x === q[1] ? '<span class="pill">on deck</span>' : ''}</td></tr>`; }).join('')}
     </tbody></table></div>
     <p class="muted small">F = Finals · <i>italic</i> = exhibition run (doesn’t count)</p>
@@ -926,10 +930,10 @@ function viewStandings() {
   for (const d of usedDivs()) { tabs.push([`prelim:${d}`, d === 'outlaw' ? 'Outlaw' : multiDiv() ? 'Scout prelims' : 'Preliminary rounds']); if (d === 'scout' && phaseHeats('final').length) tabs.push(['final:scout', multiDiv() ? 'Scout finals' : 'Finals']); }
   tabs.push(['den', 'By den']);
   if (!tabs.some(t => t[0] === stTab)) stTab = tabs[0][0];
-  const table = (rows, showRank = true) => rows.length ? `<div style="overflow-x:auto"><table><thead><tr><th>#</th><th></th><th>Car</th><th>Racer</th><th>Den</th><th>Runs</th>
+  const table = (rows, showRank = true) => rows.length ? `<div style="overflow-x:auto"><table><thead><tr><th>#</th><th></th><th>Racer</th><th>Car</th><th>Den</th><th>Runs</th>
      ${timeMode ? '<th>Avg time</th><th>Best</th>' : rows[0].byBeat ? '<th>Scouts beaten</th><th>Win rate</th>' : '<th>Points</th><th>Avg place</th><th>1st places</th>'}</tr></thead><tbody>
-     ${rows.map((r, i) => `<tr><td class="rank">${showRank ? r.rank : i + 1}</td><td>${pimg(r.car.id, 'thumb')}</td><td><b>#${r.car.num} ${esc(r.car.name)}</b>${r.car.withdrawn ? ' <span class="pill">withdrawn</span>' : ''}</td>
-      <td>${esc(r.car.racer)}</td><td>${esc(r.car.den)}</td><td>${r.runs}</td>
+     ${rows.map((r, i) => `<tr><td class="rank">${showRank ? r.rank : i + 1}</td><td>${pimg(r.car.id, 'thumb')}</td><td><b>#${r.car.num} ${bigName(r.car)}</b>${r.car.withdrawn ? ' <span class="pill">withdrawn</span>' : ''}</td>
+      <td>${esc(r.car.name)}</td><td>${esc(r.car.den)}</td><td>${r.runs}</td>
       ${timeMode ? `<td>${r.avgTime?.toFixed(3) ?? ''}</td><td>${r.best?.toFixed(3) ?? '—'}</td>` : r.byBeat ? `<td><b>${r.beat}</b> of ${r.faced}</td><td>${Math.round(r.pct * 100)}%</td>` : `<td><b>${r.pts}</b></td><td>${r.avgPts.toFixed(2)}</td><td>${r.firsts}</td>`}</tr>`).join('')}
      </tbody></table></div>` : '<p class="muted">No results yet.</p>';
   let body = '';
@@ -966,16 +970,16 @@ function viewDisplay() {
     const laneCard = (h, i) => { const c = carById(h.lanes[i]);
       if (!c || c.withdrawn) return `<div class="dlane empty"><div class="lh">LANE ${i + 1}</div>empty</div>`;
       return `<div class="dlane" style="${ccVars(c)}"><div class="lh">LANE ${i + 1}</div><div class="imgw">${photos.get(c.id) ? `<img src="${photos.get(c.id)}" alt="">` : '🏎️'}</div>
-        <div><div class="cn">#${c.num} ${esc(c.name)}</div><div class="rn">${esc(c.racer)}${c.den ? ' · ' + esc(c.den) : ''}</div></div></div>`; };
-    const board = (phase, d, n) => standings(phase, d).slice(0, n).map(r => `<div class="lb" style="${ccVars(r.car)}"><div class="rk">${r.rank}</div>${dimg(r.car.id)}<div class="nm"><b>#${r.car.num} ${esc(r.car.name)}</b><i>${esc(r.car.racer)}</i></div><div class="sc">${r.byBeat ? `${r.beat} of ${r.faced}<small>Scouts beaten</small>` : `${scoreText(r)}<small>${r.runs} run${r.runs === 1 ? '' : 's'}</small>`}</div></div>`).join('') || '<p style="color:var(--dmuted);font-size:2.4vh;font-weight:700">Results will show up here after the first heat.</p>';
+        <div><div class="cn">#${c.num} ${bigName(c)}</div><div class="rn">${subLine(c, esc(c.den))}</div></div></div>`; };
+    const board = (phase, d, n) => standings(phase, d).slice(0, n).map(r => `<div class="lb" style="${ccVars(r.car)}"><div class="rk">${r.rank}</div>${dimg(r.car.id)}<div class="nm"><b>#${r.car.num} ${bigName(r.car)}</b><i>${subLine(r.car)}</i></div><div class="sc">${r.byBeat ? `${r.beat} of ${r.faced}<small>Scouts beaten</small>` : `${scoreText(r)}<small>${r.runs} run${r.runs === 1 ? '' : 's'}</small>`}</div></div>`).join('') || '<p style="color:var(--dmuted);font-size:2.4vh;font-weight:700">Results will show up here after the first heat.</p>';
     if (!prel.length) {
       const cars = S.cars.filter(c => !c.withdrawn).sort((a, b) => a.num - b.num);
       const wall = `<div class="dsec" style="flex:1;min-height:0;display:flex;flex-direction:column"><h3><b>${cars.length}</b> racers checked in</h3>
-        ${cars.length ? `<div class="wall">${cars.map(c => `<div class="w" style="${ccVars(c)}">${dimg(c.id)}<b>#${c.num} ${esc(c.name)}</b></div>`).join('')}</div>` : '<div class="center"><h2>Pinewood Derby</h2><p>Check in your car to get started!</p></div>'}</div>`;
+        ${cars.length ? `<div class="wall">${cars.map(c => `<div class="w" style="${ccVars(c)}">${dimg(c.id)}<b>#${c.num} ${bigName(c)}</b><i>${subLine(c)}</i></div>`).join('')}</div>` : '<div class="center"><h2>Pinewood Derby</h2><p>Check in your car to get started!</p></div>'}</div>`;
       body = phonesOn() ? `<div class="dbody"><div class="dmain">${wall}</div><div class="dside"><h3>📱 Check in from your phone</h3><div class="qr" id="dqr"></div><p>Scan with your phone's camera to snap a picture and name your car!</p></div></div>` : wall;
     } else if (allDone) {
       const d = divs[podIdx % divs.length], top = finalRanking(d);
-      const pod = (r, cls, n) => r ? `<div class="pod ${cls}" style="${ccVars(r.car)}">${dimg(r.car.id)}<div class="cn">#${r.car.num} ${esc(r.car.name)}</div><div class="rn">${esc(r.car.racer)}</div><div class="blk">${n}</div></div>` : '';
+      const pod = (r, cls, n) => r ? `<div class="pod ${cls}" style="${ccVars(r.car)}">${dimg(r.car.id)}<div class="cn">#${r.car.num} ${bigName(r.car)}</div><div class="rn">${subLine(r.car)}</div><div class="blk">${n}</div></div>` : '';
       body = `<div class="center"><h2>🏆 ${multi ? (d === 'scout' ? 'Scout' : 'Outlaw') + ' Champions' : 'Champions!'} 🏆</h2><div class="podium">${pod(top[1], 's', 2)}${pod(top[0], 'g', 1)}${pod(top[2], 'b', 3)}</div></div>
         <div class="confetti">${[...Array(60)].map(() => `<i style="left:${Math.random() * 100}%;background:hsl(${Math.random() * 360},90%,60%);animation-duration:${3 + Math.random() * 4}s;animation-delay:${-Math.random() * 6}s"></i>`).join('')}</div>`;
       if (divs.length > 1) podTimer = setTimeout(() => { podIdx++; render(); }, 12000);
@@ -987,7 +991,7 @@ function viewDisplay() {
       body = `<div class="dbody"><div class="dmain">
         <div class="dsec dnow"><h3>${now.phase === 'final' ? '🏆 ' : ''}Now racing · <b>${heatLabel(now)}</b></h3><div class="dlanes" style="--n:${now.lanes.length}">${now.lanes.map((_, i) => laneCard(now, i)).join('')}</div></div>
         ${deck ? `<div class="dsec ddeck"><h3>On deck · <b>${heatLabel(deck)}</b></h3><div class="dlanes" style="--n:${deck.lanes.length}">${deck.lanes.map((_, i) => laneCard(deck, i)).join('')}</div></div>` : ''}
-        ${hole ? `<div class="dsec dhole"><h3 style="display:inline;margin-right:1vw">In the hole · <b>${heatLabel(hole)}</b></h3>${hole.lanes.map((cid, i) => { const c = carById(cid); return c && !c.withdrawn ? `<span style="${ccVars(c)}">L${i + 1}: #${c.num} ${esc(c.name)}</span>` : ''; }).join('')}</div>` : ''}
+        ${hole ? `<div class="dsec dhole"><h3 style="display:inline;margin-right:1vw">In the hole · <b>${heatLabel(hole)}</b></h3>${hole.lanes.map((cid, i) => { const c = carById(cid); return c && !c.withdrawn ? `<span style="${ccVars(c)}">L${i + 1}: #${c.num} ${bigName(c)}</span>` : ''; }).join('')}</div>` : ''}
         </div><div class="dside"><h3>${fin ? 'Finals' : multi ? 'Scouts' : 'Leaderboard'}</h3>${board(now.phase, 'scout', multi && !fin ? 5 : 8)}${multi && !fin ? `<h3 style="margin-top:2vh">Outlaw</h3>${board('prelim', 'outlaw', 3)}` : ''}</div></div>`;
     }
     app.innerHTML = `<div class="disp"><div class="dh"><div class="ck"></div><h1>${esc(S.settings.packName)} Pinewood Derby</h1><div class="st">${st}</div></div>${body}</div>
@@ -1008,7 +1012,7 @@ function flashResult(heatId) {
   $('.flash')?.remove(); clearTimeout(flashTimer);
   const el = document.createElement('div'); el.className = 'flash';
   el.innerHTML = `<h2>${heatLabel(h)} results</h2><div class="fl">${items.map(x => `<div class="fc w${x.p}" style="${ccVars(x.c)}"><div class="fp">${x.t === 'DNF' ? 'DNF' : ord(x.p)}</div>${dimg(x.c.id)}
-    <div class="cn">#${x.c.num} ${esc(x.c.name)}</div><div class="rn">${esc(x.c.racer)} · Lane ${x.i + 1}${h.mode === 'time' && x.t !== 'DNF' ? ' · ' + x.t.toFixed(3) + 's' : ''}</div></div>`).join('')}</div>`;
+    <div class="cn">#${x.c.num} ${bigName(x.c)}</div><div class="rn">${subLine(x.c, `Lane ${x.i + 1}`, h.mode === 'time' && x.t !== 'DNF' && x.t.toFixed(3) + 's')}</div></div>`).join('')}</div>`;
   document.body.appendChild(el);
   flashTimer = setTimeout(() => el.remove(), 7000);
 }
