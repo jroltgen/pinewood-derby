@@ -167,6 +167,13 @@ body.dark .dlane:not([style*="--cc"]) .lh{color:#0a1222}
 .dside .qr{width:100%;height:auto;aspect-ratio:1;padding:1vh;border:2px solid var(--dline)}
 .dside p{font-size:2.6vh;color:var(--dtext);font-weight:700;text-align:center;margin:1vh 0 0}
 .lb{display:flex;align-items:center;gap:.8vw;padding:.45vh 0 .45vh .6vw;border-bottom:2px solid var(--dline);border-left:.8vh solid var(--cb,transparent)}
+.lb.climb{animation:climb 3s ease-out}
+@keyframes climb{0%,35%{background:#fff1b8;box-shadow:0 0 0 .3vh #f5c542 inset}100%{background:transparent;box-shadow:none}}
+body.dark .lb.climb{animation-name:climbd}@keyframes climbd{0%,35%{background:#4a3c10}100%{background:transparent}}
+.mv{display:inline-block;margin-left:.5vw;color:#1a9e55;font-weight:900;font-size:.85em;animation:mv 3.5s forwards}
+@keyframes mv{0%{transform:translateY(.8vh);opacity:0}12%,75%{transform:none;opacity:1}100%{opacity:0}}
+.lb .sc.bump{animation:bump .7s .5s}
+@keyframes bump{45%{transform:scale(1.4);color:var(--dhot)}}
 .lb .rk{font-size:3.4vh;font-weight:900;min-width:2.4vw;text-align:center}
 .lb img,.lb .noimg{display:none!important}
 .lb img,.lb .noimg{width:6.5vh;height:4.9vh;border-radius:.8vh;object-fit:cover;background:var(--dimg);display:flex;align-items:center;justify-content:center;flex:none}
@@ -565,17 +572,23 @@ function go() {
   view = views[route]();
 }
 function refresh() { if (route === 'join') return; $('#brandName').textContent = `${S.settings.packName} Pinewood Derby`; if (view?.refresh) view.refresh(); else view = views[route](); }
-bc.onmessage = async e => {
-  const m = e.data;
+let bcWork = Promise.resolve();
+bc.onmessage = e => { bcWork = bcWork.then(() => onBroadcast(e.data)).catch(err => console.error(err)); };
+async function onBroadcast(m) {
   if (route === 'join') return;
-  if (m.type === 'state') { await load(); refresh(); syncHost(); }
+  if (m.type === 'state') {
+    const before = new Set(S.heats.filter(h => h.done).map(h => h.id));
+    await load();
+    if (route === 'display' && S.heats.some(h => h.done && !before.has(h.id))) { lbHoldUntil = Date.now() + 8000; setTimeout(() => view?.refresh?.(), 8100); }
+    refresh(); syncHost();
+  }
   else if (m.type === 'photo') { const p = await DB.get('photos', m.id); p ? photos.set(m.id, p) : photos.delete(m.id); refresh(); }
   else if (m.type === 'all') { await load(); photos = await DB.all('photos'); refresh(); syncHost(); }
   else if (m.type === 'result' && route === 'display') { liveRes = {}; flashResult(m.heatId); }
   else if (m.type === 'live' && route === 'display') { liveRes = { [m.heatId]: m.res }; view?.refresh?.(); }
   else if (m.type === 'fbhost' && !hostLock) setHostStatus(m.status, false);
   else if (m.type === 'fbhostping' && hostLock) bc.postMessage({ type: 'fbhost', status: hostStatus });
-};
+}
 window.addEventListener('hashchange', () => {
   // switching between a phone page and the race app needs a clean start
   if ((route === 'join') !== location.hash.startsWith('#join/')) return location.reload();
@@ -1089,7 +1102,7 @@ function viewDisplay() {
       const lr = liveRes[h.id], lp = lr && (S.settings.scoring === 'time' ? heatPlaces({ ...h, mode: 'time', results: lr }) : lr)[i];
       return `<div class="dlane ${isExhib(h, i) ? 'exh' : ''}" style="${ccVars(c)}">${lp ? `<div class="lbadge ${lp <= 3 ? 'p' + lp : ''}">${lr[i] === 'DNF' ? 'DNF' : ord(lp)}</div>` : ''}<div class="lh">LANE ${i + 1}</div>${isExhib(h, i) && !compact ? '<div class="exhtag">Exhibition · just for fun</div>' : ''}<div class="imgw">${photos.get(c.id) ? `<img src="${photos.get(c.id)}" alt="">` : '<div class="ph43">🏎️</div>'}</div>
         <div><div class="cn">#${c.num} ${bigName(c)}</div><div class="rn">${compact ? subLine(c) : subLine(c, esc(c.den))}</div>${compact && isExhib(h, i) ? '<span class="expill">Just for fun</span>' : ''}</div></div>`; };
-    const board = (phase, d, n) => `<div class="lbs">${standings(phase, d).slice(0, n).map(r => `<div class="lb" style="${ccVars(r.car)}"><div class="rk">${r.rank}</div>${dimg(r.car.id)}<div class="nm"><b>#${r.car.num} ${bigName(r.car)}</b><i>${subLine(r.car)}</i></div><div class="sc">${scoreText(r)}<small>${r.runs} run${r.runs === 1 ? '' : 's'}</small></div></div>`).join('')}</div>`.replace('<div class="lbs"></div>', '') || '<p style="color:var(--dmuted);font-size:2.4vh;font-weight:700">Results will show up here after the first heat.</p>';
+    const board = (phase, d, n) => `<div class="lbs">${standings(phase, d).slice(0, n).map(r => `<div class="lb" data-k="${phase}:${d}:${r.car.id}" style="${ccVars(r.car)}"><div class="rk">${r.rank}</div>${dimg(r.car.id)}<div class="nm"><b>#${r.car.num} ${bigName(r.car)}</b><i>${subLine(r.car)}</i></div><div class="sc">${scoreText(r)}<small>${r.runs} run${r.runs === 1 ? '' : 's'}</small></div></div>`).join('')}</div>`.replace('<div class="lbs"></div>', '') || '<p style="color:var(--dmuted);font-size:2.4vh;font-weight:700">Results will show up here after the first heat.</p>';
     if (!prel.length) {
       const cars = S.cars.filter(c => !c.withdrawn).sort((a, b) => a.num - b.num);
       const wall = `<div class="dsec" style="flex:1;min-height:0;display:flex;flex-direction:column"><h3><b>${cars.length}</b> racers checked in</h3>
@@ -1115,7 +1128,7 @@ function viewDisplay() {
     app.innerHTML = `<div class="disp"><div class="dh"><div class="ck"></div><h1>${esc(S.settings.packName)} Pinewood Derby</h1><div class="st">${st}</div></div>${body}</div>
       <button class="btn fsbtn" id="bFs">⛶ Full screen</button>`;
     if ($('#dqr')) qrInto($('#dqr'), joinUrl());
-    fitBoards();
+    fitBoards(); animateBoards();
     $('#bFs').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
   };
   render();
@@ -1126,6 +1139,32 @@ function viewDisplay() {
 }
 // show as many leaderboard rows as fit on this screen: trim from the bottom of the longest list (Scouts before
 // the short Outlaw list), so no name is ever cut off halfway
+/* Leaderboard animations. After each change, rows slide from where they were to where they are now; a car that
+   moved up glows and shows a green arrow; changed scores pop; cars new to the board slide in. While the results screen
+   is up the board isn't visible, so the old positions are kept and the animation plays once it closes. */
+let lbBase = null, lbHoldUntil = 0;
+function snapBoards() {
+  const m = new Map();
+  $$('.dside .lb[data-k]').forEach(el => m.set(el.dataset.k, { top: el.getBoundingClientRect().top, rank: +el.querySelector('.rk').textContent, score: el.querySelector('.sc').textContent }));
+  return { rows: m, w: innerWidth, h: innerHeight };
+}
+function animateBoards() {
+  if ($('.flash') || Date.now() < lbHoldUntil) return;
+  const base = lbBase, now = snapBoards(); lbBase = now;
+  if (!base || base.w !== now.w || base.h !== now.h || !base.rows.size) return; // first draw or window resized: no animation
+  const ease = 'cubic-bezier(.2,.8,.2,1)';
+  $$('.dside .lb[data-k]').forEach((el, i) => {
+    const was = base.rows.get(el.dataset.k), is = now.rows.get(el.dataset.k);
+    if (!was) { el.animate([{ opacity: 0, transform: 'translateX(4vw)' }, { opacity: 1, transform: 'none' }], { duration: 700, delay: 300 + i * 60, easing: ease, fill: 'backwards' }); return; }
+    const dy = was.top - is.top;
+    if (Math.abs(dy) > 2) el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 1100, easing: ease });
+    if (is.rank < was.rank) {
+      el.classList.add('climb');
+      el.querySelector('.nm b').insertAdjacentHTML('beforeend', `<span class="mv">▲${was.rank - is.rank}</span>`);
+    }
+    if (is.score !== was.score) el.querySelector('.sc').classList.add('bump');
+  });
+}
 function fitBoards() {
   const side = $('.dside'); if (!side) return;
   for (let guard = 0; side.scrollHeight > side.clientHeight + 1 && guard < 80; guard++) {
@@ -1145,7 +1184,7 @@ function flashResult(heatId) {
     <div class="cn">#${x.c.num} ${bigName(x.c)}</div><div class="rn">${subLine(x.c, `Lane ${x.i + 1}`, h.mode === 'time' && x.t !== 'DNF' && x.t.toFixed(3) + 's')}</div>
     <div class="fpts">${x.pts != null ? `+${x.pts} pt${x.pts === 1 ? '' : 's'}` : 'Exhibition'}</div></div>`; }).join('')}</div>`;
   document.body.appendChild(el);
-  flashTimer = setTimeout(() => el.remove(), 7000);
+  flashTimer = setTimeout(() => { el.remove(); lbHoldUntil = 0; if (route === 'display') view?.refresh?.(); }, 7000);
 }
 
 /* ================= SETUP ================= */
