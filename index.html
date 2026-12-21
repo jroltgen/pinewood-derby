@@ -115,7 +115,7 @@ body.dark .dh{background:#0b2f6b}
 .dh .ck{width:6vh;height:4vh;background:conic-gradient(#fff 25%,#000 0 50%,#fff 0 75%,#000 0) 0 0/1.3vh 1.3vh;border-radius:4px;border:2px solid #fff}
 .dh h1{margin:0;font-size:4.6vh;font-weight:900;letter-spacing:.02em}
 .dh .st{margin-left:auto;font-size:3vh;color:#ffd54a;font-weight:900}
-.dbody{flex:1;display:grid;grid-template-columns:1fr 23vw;gap:1.6vw;min-height:0}
+.dbody{flex:1;display:grid;grid-template-columns:1fr 23vw;grid-template-rows:minmax(0,1fr);gap:1.6vw;min-height:0}
 .dmain{display:flex;flex-direction:column;gap:1.6vh;min-height:0}
 .dsec h3{margin:0 0 1vh;font-size:3vh;letter-spacing:.08em;text-transform:uppercase;color:var(--dmuted);font-weight:900}
 .dsec h3 b{color:var(--dtext)}
@@ -147,14 +147,14 @@ body.dark .dlane:not([style*="--cc"]) .lh{color:#0a1222}
 .dhole{font-size:2.6vh;color:var(--dtext);font-weight:700}
 .dhole span{display:inline-block;background:var(--dcard);border:2px solid var(--dline);border-left:1vh solid var(--cb,var(--dline));border-radius:1vh;padding:.4vh 1vw;margin:0 .5vw .6vh 0}
 .dside{background:var(--dside);border-radius:2vh;padding:1.6vh;overflow:hidden;border:2px solid var(--dline);box-shadow:var(--dshade)}
-.dside h3{margin:0 0 1vh;font-size:2.8vh;letter-spacing:.08em;color:var(--dhot);text-transform:uppercase;font-weight:900}
+.dside h3{margin:0 0 .6vh;font-size:2.8vh;letter-spacing:.08em;color:var(--dhot);text-transform:uppercase;font-weight:900}
 .dside .qr{width:100%;height:auto;aspect-ratio:1;padding:1vh;border:2px solid var(--dline)}
 .dside p{font-size:2.6vh;color:var(--dtext);font-weight:700;text-align:center;margin:1vh 0 0}
-.lb{display:flex;align-items:center;gap:.8vw;padding:.8vh 0 .8vh .6vw;border-bottom:2px solid var(--dline);border-left:.8vh solid var(--cb,transparent)}
+.lb{display:flex;align-items:center;gap:.8vw;padding:.45vh 0 .45vh .6vw;border-bottom:2px solid var(--dline);border-left:.8vh solid var(--cb,transparent)}
 .lb .rk{font-size:3.4vh;font-weight:900;min-width:2.4vw;text-align:center}
 .lb img,.lb .noimg{display:none!important}
 .lb img,.lb .noimg{width:6.5vh;height:4.9vh;border-radius:.8vh;object-fit:cover;background:var(--dimg);display:flex;align-items:center;justify-content:center;flex:none}
-.lb .nm{flex:1;min-width:0}.lb .nm b{display:block;font-size:min(2.6vh,1.5vw);line-height:1.1;overflow-wrap:break-word}.lb .nm i{font-style:normal;color:var(--dmuted);font-weight:700;font-size:2.1vh}
+.lb .nm{flex:1;min-width:0}.lb .nm b{display:block;font-size:min(2.5vh,1.45vw);line-height:1.05;overflow-wrap:break-word}.lb .nm i{font-style:normal;color:var(--dmuted);font-weight:700;font-size:min(1.9vh,1.1vw);display:block;line-height:1.1}
 .lb .sc{font-size:min(2.3vh,1.3vw);color:var(--dtext);font-weight:800;white-space:nowrap}
 .lb .sc small{display:block;font-size:.72em;color:var(--dmuted);text-align:right}
 .wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(18vh,1fr));gap:1.4vh;overflow:hidden;align-content:start}
@@ -1033,7 +1033,7 @@ function viewDisplay() {
       if (!c || c.withdrawn) return `<div class="dlane empty"><div class="lh">LANE ${i + 1}</div>empty</div>`;
       return `<div class="dlane ${isExhib(h, i) ? 'exh' : ''}" style="${ccVars(c)}"><div class="lh">LANE ${i + 1}</div>${isExhib(h, i) ? '<div class="exhtag">Exhibition · just for fun</div>' : ''}<div class="imgw">${photos.get(c.id) ? `<img src="${photos.get(c.id)}" alt="">` : '🏎️'}</div>
         <div><div class="cn">#${c.num} ${bigName(c)}</div><div class="rn">${subLine(c, esc(c.den))}</div></div></div>`; };
-    const board = (phase, d, n) => standings(phase, d).slice(0, n).map(r => `<div class="lb" style="${ccVars(r.car)}"><div class="rk">${r.rank}</div>${dimg(r.car.id)}<div class="nm"><b>#${r.car.num} ${bigName(r.car)}</b><i>${subLine(r.car)}</i></div><div class="sc">${scoreText(r)}<small>${r.runs} run${r.runs === 1 ? '' : 's'}</small></div></div>`).join('') || '<p style="color:var(--dmuted);font-size:2.4vh;font-weight:700">Results will show up here after the first heat.</p>';
+    const board = (phase, d, n) => `<div class="lbs">${standings(phase, d).slice(0, n).map(r => `<div class="lb" style="${ccVars(r.car)}"><div class="rk">${r.rank}</div>${dimg(r.car.id)}<div class="nm"><b>#${r.car.num} ${bigName(r.car)}</b><i>${subLine(r.car)}</i></div><div class="sc">${scoreText(r)}<small>${r.runs} run${r.runs === 1 ? '' : 's'}</small></div></div>`).join('')}</div>`.replace('<div class="lbs"></div>', '') || '<p style="color:var(--dmuted);font-size:2.4vh;font-weight:700">Results will show up here after the first heat.</p>';
     if (!prel.length) {
       const cars = S.cars.filter(c => !c.withdrawn).sort((a, b) => a.num - b.num);
       const wall = `<div class="dsec" style="flex:1;min-height:0;display:flex;flex-direction:column"><h3><b>${cars.length}</b> racers checked in</h3>
@@ -1047,7 +1047,7 @@ function viewDisplay() {
       if (divs.length > 1) podTimer = setTimeout(() => { podIdx++; render(); }, 12000);
     } else if (!q.length) {
       body = `<div class="dbody"><div class="center"><h2>Prelims complete!</h2><p>Finals are coming up next…</p></div>
-        <div class="dside"><h3>${multi ? 'Top Scouts' : 'Top racers'}</h3>${board('prelim', 'scout', 8)}</div></div>`;
+        <div class="dside"><h3>${multi ? 'Top Scouts' : 'Top racers'}</h3>${board('prelim', 'scout', 20)}</div></div>`;
     } else {
       const [now, deck, hole] = q, fin = now.phase === 'final', oNow = hdiv(now) === 'outlaw';
       const otag = h => hdiv(h) === 'outlaw' ? '<span class="otag">🤠 Outlaw</span>' : '';
@@ -1055,17 +1055,28 @@ function viewDisplay() {
         <div class="dsec dnow ${oNow ? 'onow' : ''}">${oNow ? `<h3 class="oban">🤠 OUTLAW HEAT <b>${heatLabel(now).replace('Outlaw ', '')}</b><span>Scout cars race for fun and don’t count</span></h3>` : `<h3>${fin ? '🏆 ' : ''}Now racing · <b>${heatLabel(now)}</b></h3>`}<div class="dlanes" style="--n:${now.lanes.length}">${now.lanes.map((_, i) => laneCard(now, i)).join('')}</div></div>
         ${deck ? `<div class="dsec ddeck"><h3>On deck · <b>${heatLabel(deck)}</b> ${otag(deck)}</h3><div class="dlanes" style="--n:${deck.lanes.length}">${deck.lanes.map((_, i) => laneCard(deck, i)).join('')}</div></div>` : ''}
         ${hole ? `<div class="dsec dhole"><h3 style="display:inline;margin-right:1vw">In the hole · <b>${heatLabel(hole)}</b> ${otag(hole)}</h3>${hole.lanes.map((cid, i) => { const c = carById(cid); return c && !c.withdrawn ? `<span style="${ccVars(c)}">L${i + 1}: #${c.num} ${bigName(c)}</span>` : ''; }).join('')}</div>` : ''}
-        </div><div class="dside">${oNow ? `<h3>🤠 Outlaw</h3>${board('prelim', 'outlaw', 8)}` : `<h3>${fin ? 'Finals' : multi ? 'Scouts' : 'Leaderboard'}</h3>${board(now.phase, 'scout', multi && !fin ? 5 : 8)}${multi && !fin ? `<h3 style="margin-top:2vh">🤠 Outlaw</h3>${board('prelim', 'outlaw', 3)}` : ''}`}</div></div>`;
+        </div><div class="dside">${oNow ? `<h3>🤠 Outlaw</h3>${board('prelim', 'outlaw', 20)}` : `<h3>${fin ? 'Finals' : multi ? 'Scouts' : 'Leaderboard'}</h3>${board(now.phase, 'scout', 20)}${multi && !fin ? `<h3 style="margin-top:1.4vh">🤠 Outlaw</h3>${board('prelim', 'outlaw', 3)}` : ''}`}</div></div>`;
     }
     app.innerHTML = `<div class="disp"><div class="dh"><div class="ck"></div><h1>${esc(S.settings.packName)} Pinewood Derby</h1><div class="st">${st}</div></div>${body}</div>
       <button class="btn fsbtn" id="bFs">⛶ Full screen</button>`;
     if ($('#dqr')) qrInto($('#dqr'), joinUrl());
+    fitBoards();
     $('#bFs').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
   };
   render();
+  const onResize = () => render(); window.addEventListener('resize', onResize); cleanupFns.push(() => window.removeEventListener('resize', onResize));
   let lock = null; navigator.wakeLock?.request('screen').then(l => lock = l).catch(() => {});
   cleanupFns.push(() => { lock?.release?.(); clearTimeout(flashTimer); clearTimeout(podTimer); $('.flash')?.remove(); });
   return { refresh: render };
+}
+// show as many leaderboard rows as fit on this screen: trim from the bottom of the longest list (Scouts before
+// the short Outlaw list), so no name is ever cut off halfway
+function fitBoards() {
+  const side = $('.dside'); if (!side) return;
+  for (let guard = 0; side.scrollHeight > side.clientHeight + 1 && guard < 80; guard++) {
+    const g = $$('.lbs', side).filter(x => x.children.length > 1).sort((a, b) => b.children.length - a.children.length)[0];
+    if (!g) break; g.lastElementChild.remove();
+  }
 }
 function flashResult(heatId) {
   const h = S.heats.find(x => x.id === heatId); if (!h || !h.done) return;
