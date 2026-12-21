@@ -7,10 +7,33 @@
         ".read": "auth != null",
         ".write": "auth != null && (!data.exists() || data.child('owner').val() === auth.uid) && (!newData.exists() || newData.child('owner').val() === auth.uid)",
         ".validate": "$e.matches(/^pd[a-z0-9]{12}$/) && newData.hasChildren(['owner', 'packName', 'open'])",
-        "owner": { ".validate": "newData.isString()" },
-        "packName": { ".validate": "newData.isString() && newData.val().length <= 60" },
-        "open": { ".validate": "newData.isBoolean()" },
-        "$other": { ".validate": false }
+        "owner": {
+          ".validate": "newData.isString()"
+        },
+        "packName": {
+          ".validate": "newData.isString() && newData.val().length <= 60"
+        },
+        "open": {
+          ".validate": "newData.isBoolean()"
+        },
+        "info": {
+          ".validate": "newData.hasChildren(['lanes', 'scoring', 'finalists'])",
+          "lanes": {
+            ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 12"
+          },
+          "scoring": {
+            ".validate": "newData.isString() && newData.val().length <= 10"
+          },
+          "finalists": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
       }
     },
     "cars": {
@@ -20,14 +43,30 @@
         "$c": {
           ".write": "auth != null && ((root.child('events').child($e).child('owner').val() === auth.uid && !newData.exists()) || (root.child('events').child($e).child('open').val() === true && newData.child('by').val() === auth.uid && (!data.exists() || data.child('by').val() === auth.uid)))",
           ".validate": "$c.matches(/^[a-z0-9]{8,24}$/) && newData.hasChildren(['by', 'name', 'racer', 'den', 'color', 'photo', 'at'])",
-          "by": { ".validate": "newData.val() === auth.uid" },
-          "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 32" },
-          "racer": { ".validate": "newData.isString() && newData.val().length <= 40" },
-          "den": { ".validate": "newData.isString() && newData.val().length <= 20" },
-          "color": { ".validate": "newData.isString() && newData.val().length <= 20" },
-          "photo": { ".validate": "newData.isString() && newData.val().length < 600000 && newData.val().beginsWith('data:image/jpeg;base64,')" },
-          "at": { ".validate": "newData.val() === now" },
-          "$other": { ".validate": false }
+          "by": {
+            ".validate": "newData.val() === auth.uid"
+          },
+          "name": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 32"
+          },
+          "racer": {
+            ".validate": "newData.isString() && newData.val().length <= 40"
+          },
+          "den": {
+            ".validate": "newData.isString() && newData.val().length <= 20"
+          },
+          "color": {
+            ".validate": "newData.isString() && newData.val().length <= 20"
+          },
+          "photo": {
+            ".validate": "newData.isString() && newData.val().length < 600000 && newData.val().beginsWith('data:image/jpeg;base64,')"
+          },
+          "at": {
+            ".validate": "newData.val() === now"
+          },
+          "$other": {
+            ".validate": false
+          }
         }
       }
     },
@@ -37,9 +76,15 @@
         "$c": {
           ".read": "auth != null",
           ".validate": "newData.hasChildren(['num', 'den'])",
-          "num": { ".validate": "newData.isNumber()" },
-          "den": { ".validate": "newData.isString() && newData.val().length <= 20" },
-          "$other": { ".validate": false }
+          "num": {
+            ".validate": "newData.isNumber()"
+          },
+          "den": {
+            ".validate": "newData.isString() && newData.val().length <= 20"
+          },
+          "$other": {
+            ".validate": false
+          }
         }
       }
     }

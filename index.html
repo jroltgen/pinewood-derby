@@ -145,7 +145,7 @@ body.dark .dlane:not([style*="--cc"]) .lh{color:#0a1222}
 .ddeck .dlanes{flex:none;height:17vh}
 .ddeck .dlane{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:.8vw;padding:0;border-width:.4vh}
 .ddeck .dlane .lh{grid-column:1/-1;margin:0;padding:.3vh 1vh;font-size:1.9vh}
-.ddeck .dlane .exhtag{grid-column:1/-1;margin:.4vh .6vh 0;font-size:1.6vh}
+.expill{align-self:flex-start;margin-top:.4vh;background:#fff1c7;color:#6b4e00;font-weight:900;font-size:min(1.6vh,1vw);border-radius:.6vh;padding:.1vh .5vw;white-space:nowrap}
 .ddeck .dlane .imgw{grid-column:1;flex:none;height:10vh;width:13.33vh;margin:.8vh 0 .8vh .8vh;font-size:4vh;align-self:center}
 .ddeck .dlane .imgw img,.ddeck .dlane .imgw .ph43{width:100%;height:100%;max-width:none;max-height:none}
 .ddeck .dlane>div:last-child{grid-column:2;min-width:0;display:flex;flex-direction:column;justify-content:center;padding-right:.6vw}
@@ -153,14 +153,13 @@ body.dark .dlane:not([style*="--cc"]) .lh{color:#0a1222}
 /* narrower screens (4:3, 5:4): smaller sideways On Deck photos, less space held for names so Now Racing photos stay big */
 @media (max-aspect-ratio:3/2){.ddeck .dlane .imgw{height:7vh;width:9.33vh;margin:.6vh 0 .6vh .6vh}.dnow .dlane>div:last-child{min-height:0}.dnow .dlane .cn{font-size:min(3.4vh,2.3vw)}.ddeck .dlanes{height:14vh}}
 .ddeck .dlane .cn{font-size:min(2.8vh,1.55vw)}.ddeck .dlane .rn{font-size:min(2.2vh,1.25vw)}
-.dhole{font-size:2.3vh;color:var(--dtext);font-weight:700}
-.dlast{font-size:2.3vh;color:var(--dtext);font-weight:800}
-.dlast span{display:inline-flex;align-items:center;gap:.5vw;background:var(--dcard);border:2px solid var(--dline);border-left:1vh solid var(--cb,var(--dline));border-radius:1vh;padding:.2vh .8vw .2vh .3vw;margin:0 .4vw .4vh 0}
-.dlast em{font-style:normal;font-weight:900;min-width:3.6vh;text-align:center;border-radius:.8vh;padding:.1vh .4vw;background:var(--dimg);border:2px solid transparent}
-.dlast small{font-weight:900;color:var(--dhot);font-size:.9em}
-.lbadge{position:absolute;top:4.6vh;right:1vh;z-index:2;min-width:8vh;height:8vh;padding:0 1vh;border-radius:4vh;display:flex;align-items:center;justify-content:center;font-size:4vh;font-weight:900;background:#fff;color:var(--dhead);border:.5vh solid var(--dhead);box-shadow:0 .5vh 1.5vh rgba(0,0,0,.35);animation:pop .25s}
-@keyframes pop{from{transform:scale(1.5)}}
-.dhole span{display:inline-block;background:var(--dcard);border:2px solid var(--dline);border-left:1vh solid var(--cb,var(--dline));border-radius:1vh;padding:.2vh .8vw;margin:0 .4vw .4vh 0}
+.dside{display:flex;flex-direction:column}
+.dlastside{margin-top:auto;padding-top:1vh;border-top:3px solid var(--dline)}
+.dlastside h3 b{color:var(--dtext);letter-spacing:0;text-transform:none}
+.lr{display:flex;align-items:center;gap:.6vw;padding:.3vh 0 .3vh .5vw;border-left:.8vh solid var(--cb,transparent);font-size:min(2.3vh,1.35vw);font-weight:800}
+.lr b{flex:1;min-width:0;overflow-wrap:break-word;line-height:1.1}
+.lr em{font-style:normal;font-weight:900;min-width:4.6vh;text-align:center;border-radius:.8vh;padding:.1vh .3vw;background:var(--dimg);border:2px solid transparent}
+.lr small{font-weight:900;color:var(--dhot);font-size:.95em;white-space:nowrap}
 .dside{background:var(--dside);border-radius:2vh;padding:1.6vh;overflow:hidden;border:2px solid var(--dline);box-shadow:var(--dshade)}
 .dside h3{margin:0 0 .6vh;font-size:2.8vh;letter-spacing:.08em;color:var(--dhot);text-transform:uppercase;font-weight:900}
 .dside .qr{width:100%;height:auto;aspect-ratio:1;padding:1vh;border:2px solid var(--dline)}
@@ -209,6 +208,8 @@ body.route-join main{max-width:560px;padding:0 0 40px}
 .rot{display:inline-block;font-size:34px;animation:turn 2.4s ease-in-out infinite}
 @keyframes turn{0%,25%{transform:rotate(0)}50%,85%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
 .msg.warn{background:#fff1c7;color:#6b4e00;border-radius:10px;padding:8px 10px;font-size:15px;text-align:left}
+.info summary{font-size:20px;font-weight:800;cursor:pointer}
+.info ul{padding-left:20px;margin:10px 0 0}.info li{margin:8px 0;line-height:1.45}
 .jphoto{display:block;position:relative;aspect-ratio:4/3;background:#1d2433;border-radius:14px;overflow:hidden;color:#cfd8ea;cursor:pointer;margin:0}
 .jphoto img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
 .jphoto .hintc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
@@ -488,12 +489,14 @@ async function syncHost() {
     hostCode = want; setHostStatus('connecting');
   }
   if (!want) return setHostStatus('off');
-  const meta = JSON.stringify([want, S.settings.packName]);
+  const st = S.settings, info = { lanes: st.lanes, scoring: st.scoring, finalists: st.finalists };
+  const meta = JSON.stringify([want, st.packName, info]);
   if (meta === hostMeta) return;
   const first = !hostMeta; hostMeta = meta;
   try {
     const { db, uid } = await cloud();
     await db.ref('events/' + want).set({ owner: uid, packName: S.settings.packName.slice(0, 60), open: true });
+    db.ref(`events/${want}/info`).set(info).catch(() => {}); // refused until the database rules allow it
     if (!first || hostCode !== want) return;
     const inbox = db.ref('cars/' + want), take = snap => { const d = { ...snap.val(), id: snap.key }; hostWork = hostWork.then(() => receiveCar(db, want, d)).catch(e => console.error(e)); };
     const fail = e => { if (hostCode !== want) return; stopHost(); setHostStatus(denied(e) ? 'taken' : 'offline'); };
@@ -620,6 +623,7 @@ function viewCheckin() {
             <button class="btn" id="bCopy">📋 Copy link</button>
           </div></div>
       </section>
+      <div id="infoCard">${raceInfoHtml(S.settings)}</div>
       <section class="card"><h2>Racers checked in: <span id="count"></span></h2><div class="car-grid" id="list"></div></section>
     </div>
   </div>`;
@@ -700,7 +704,7 @@ function viewCheckin() {
     $$('.carc', $('#list')).forEach(el => el.onclick = () => edit(el.dataset.id));
   }
   resetForm(); renderList();
-  return { refresh() { renderList(); phoneCard(); if (!editing) { const n = +$('#fNum').value; if (S.cars.some(c => c.num === n)) $('#fNum').value = nextFreeNum(); } } };
+  return { refresh() { renderList(); phoneCard(); const ic = $('#infoCard'); if (ic) ic.innerHTML = raceInfoHtml(S.settings); if (!editing) { const n = +$('#fNum').value; if (S.cars.some(c => c.num === n)) $('#fNum').value = nextFreeNum(); } } };
 }
 
 /* ================= PHONE CHECK-IN (on a family's phone) ================= */
@@ -728,7 +732,7 @@ function viewJoin(code) {
       const { db } = await cloud();
       const live = db.ref('.info/connected'), ev = db.ref('events/' + code);
       live.on('value', s => { online = !!s.val(); if (online || ready) showStatus(); });
-      ev.on('value', s => { const v = s.val(); ready = true; gone = !v; closed = !v?.open; if (v) $('#jtitle').textContent = `${v.packName} Pinewood Derby`; showStatus(); });
+      ev.on('value', s => { const v = s.val(); ready = true; gone = !v; closed = !v?.open; if (v) $('#jtitle').textContent = `${v.packName} Pinewood Derby`; $('#jinfo').innerHTML = raceInfoHtml(v?.info); showStatus(); });
       offs.push(() => { live.off(); ev.off(); });
       mine().forEach(c => watchNum(c.id));
     } catch (e) { console.error(e); status('bad', 'Can’t connect. Check your internet. Retrying…'); retryT = setTimeout(connect, 5000); }
@@ -827,7 +831,7 @@ function viewJoin(code) {
     }
   }
   app.innerHTML = `<div class="jhead"><span class="flagstrip"></span><span id="jtitle">Pinewood Derby</span></div>
-    <div class="jwrap"><p class="status" id="jstatus"></p><div id="jbody"></div></div>`;
+    <div class="jwrap"><p class="status" id="jstatus"></p><div id="jbody"></div><div id="jinfo">${raceInfoHtml(null)}</div></div>`;
   document.title = 'Car check-in – Pinewood Derby';
   render(); connect();
   cleanupFns.push(() => { clearTimeout(retryT); offs.forEach(f => f()); });
@@ -1048,6 +1052,25 @@ function viewStandings() {
 /* ================= BIG SCREEN ================= */
 let flashTimer = null, liveRes = {};
 // the heat that finished most recently (when it was saved, falling back to schedule order)
+// results of the heat that just finished, kept at the bottom of the sidebar until the next one is saved
+function lastSide(h) {
+  const pl = heatPlaces(h), pts = heatPoints(h), n = h.lanes.length, tm = h.mode === 'time';
+  const items = h.lanes.map((cid, i) => ({ c: carById(cid), p: pl[i], pts: pts[i], t: h.results?.[i] })).filter(x => x.c && x.p != null).sort((a, b) => a.p - b.p);
+  return `<div class="dlastside"><h3>Last heat <b>${hdiv(h) === 'outlaw' ? '🤠 ' : ''}#${phaseHeats(h.phase, hdiv(h)).indexOf(h) + 1}</b></h3>${items.map(x => { const place = x.pts != null ? n + 1 - x.pts : null;
+    return `<div class="lr" style="${ccVars(x.c)}"><em class="${place && place <= 3 ? 'p' + place : ''}">${x.t === 'DNF' ? 'DNF' : place ? ord(place) : 'fun'}</em><b>#${x.c.num} ${bigName(x.c)}</b><small>${x.pts == null ? '' : tm && x.t !== 'DNF' ? x.t.toFixed(3) + 's' : '+' + x.pts}</small></div>`; }).join('')}</div>`;
+}
+// for parents: what to expect. i = { lanes, scoring, finalists }, or null to say it in general terms
+function raceInfoHtml(i) {
+  const L = i?.lanes, time = i?.scoring === 'time', K = i?.finalists;
+  const pts = L ? [...Array(L)].map((_, k) => `${ord(k + 1)} = ${L - k}`).join(', ') : '1st place gets the most, last place gets 1';
+  return `<details class="card info" open><summary>ℹ️ How the race works</summary><ul>
+    <li><b>Fair lanes:</b> every car races ${L ? `${L} times, once in each lane` : 'once in every lane'}, so no car gets stuck on a fast or slow lane. Heats are mixed up so each car meets lots of different cars.</li>
+    <li><b>Scoring:</b> ${time ? 'every run is timed. The fastest average time wins.' : `each heat gives points for place (${pts}). Most points wins.`}</li>
+    <li><b>Finals:</b> after every car has raced, the top ${K ? K + ' ' : ''}Scouts race again, once in each lane, with scores starting fresh. The finals decide the champion.</li>
+    <li><b>🤠 Outlaw cars</b> race each other in Outlaw heats spread through the event. They have their own standings and don’t go to the finals. Scout cars sometimes fill empty lanes in Outlaw heats just for fun; those runs don’t count.</li>
+    <li><b>Watch the big screen</b> to see who’s racing now, who’s on deck, each heat’s results, and the leaderboard.</li>
+  </ul></details>`;
+}
 const lastHeat = () => S.heats.reduce((a, h) => h.done && (!a || (h.doneAt || 0) >= (a.doneAt || 0)) ? h : a, null);
 function viewDisplay() {
   const app = $('#app');
@@ -1062,8 +1085,8 @@ function viewDisplay() {
     const laneCard = (h, i, compact) => { const c = carById(h.lanes[i]);
       if (!c || c.withdrawn) return `<div class="dlane empty"><div class="lh">LANE ${i + 1}</div>empty</div>`;
       const lr = liveRes[h.id], lp = lr && (S.settings.scoring === 'time' ? heatPlaces({ ...h, mode: 'time', results: lr }) : lr)[i];
-      return `<div class="dlane ${isExhib(h, i) ? 'exh' : ''}" style="${ccVars(c)}">${lp ? `<div class="lbadge ${lp <= 3 ? 'p' + lp : ''}">${lr[i] === 'DNF' ? 'DNF' : ord(lp)}</div>` : ''}<div class="lh">LANE ${i + 1}</div>${isExhib(h, i) ? '<div class="exhtag">Exhibition · just for fun</div>' : ''}<div class="imgw">${photos.get(c.id) ? `<img src="${photos.get(c.id)}" alt="">` : '<div class="ph43">🏎️</div>'}</div>
-        <div><div class="cn">#${c.num} ${bigName(c)}</div><div class="rn">${compact ? subLine(c) : subLine(c, esc(c.den))}</div></div></div>`; };
+      return `<div class="dlane ${isExhib(h, i) ? 'exh' : ''}" style="${ccVars(c)}">${lp ? `<div class="lbadge ${lp <= 3 ? 'p' + lp : ''}">${lr[i] === 'DNF' ? 'DNF' : ord(lp)}</div>` : ''}<div class="lh">LANE ${i + 1}</div>${isExhib(h, i) && !compact ? '<div class="exhtag">Exhibition · just for fun</div>' : ''}<div class="imgw">${photos.get(c.id) ? `<img src="${photos.get(c.id)}" alt="">` : '<div class="ph43">🏎️</div>'}</div>
+        <div><div class="cn">#${c.num} ${bigName(c)}</div><div class="rn">${compact ? subLine(c) : subLine(c, esc(c.den))}</div>${compact && isExhib(h, i) ? '<span class="expill">Just for fun</span>' : ''}</div></div>`; };
     const board = (phase, d, n) => `<div class="lbs">${standings(phase, d).slice(0, n).map(r => `<div class="lb" style="${ccVars(r.car)}"><div class="rk">${r.rank}</div>${dimg(r.car.id)}<div class="nm"><b>#${r.car.num} ${bigName(r.car)}</b><i>${subLine(r.car)}</i></div><div class="sc">${scoreText(r)}<small>${r.runs} run${r.runs === 1 ? '' : 's'}</small></div></div>`).join('')}</div>`.replace('<div class="lbs"></div>', '') || '<p style="color:var(--dmuted);font-size:2.4vh;font-weight:700">Results will show up here after the first heat.</p>';
     if (!prel.length) {
       const cars = S.cars.filter(c => !c.withdrawn).sort((a, b) => a.num - b.num);
@@ -1078,21 +1101,14 @@ function viewDisplay() {
       if (divs.length > 1) podTimer = setTimeout(() => { podIdx++; render(); }, 12000);
     } else if (!q.length) {
       body = `<div class="dbody"><div class="center"><h2>Prelims complete!</h2><p>Finals are coming up next…</p></div>
-        <div class="dside"><h3>${multi ? 'Top Scouts' : 'Top racers'}</h3>${board('prelim', 'scout', 20)}</div></div>`;
+        <div class="dside"><h3>${multi ? 'Top Scouts' : 'Top racers'}</h3>${board('prelim', 'scout', 20)}${lastHeat() ? lastSide(lastHeat()) : ''}</div></div>`;
     } else {
-      const [now, deck, hole] = q, fin = now.phase === 'final', oNow = hdiv(now) === 'outlaw', last = lastHeat();
+      const [now, deck] = q, fin = now.phase === 'final', oNow = hdiv(now) === 'outlaw', last = lastHeat();
       const otag = h => hdiv(h) === 'outlaw' ? '<span class="otag">🤠 Outlaw</span>' : '';
-      // results of the heat that just finished, kept up until the next one is saved
-      const lastRow = h => { const pl = heatPlaces(h), pts = heatPoints(h), n = h.lanes.length, tm = h.mode === 'time';
-        const items = h.lanes.map((cid, i) => ({ c: carById(cid), p: pl[i], pts: pts[i], t: h.results?.[i] })).filter(x => x.c && x.p != null).sort((a, b) => a.p - b.p);
-        return `<div class="dsec dlast"><h3 style="display:inline;margin-right:1vw">Last heat · <b>${heatLabel(h)}</b> ${otag(h)}</h3>${items.map(x => { const place = x.pts != null ? n + 1 - x.pts : null;
-          return `<span style="${ccVars(x.c)}"><em class="${place && place <= 3 ? 'p' + place : ''}">${x.t === 'DNF' ? 'DNF' : place ? ord(place) : 'fun'}</em>#${x.c.num} ${bigName(x.c)}${x.pts == null ? '' : `<small>${tm && x.t !== 'DNF' ? x.t.toFixed(3) + 's' : '+' + x.pts}</small>`}</span>`; }).join('')}</div>`; };
       body = `<div class="dbody"><div class="dmain">
         <div class="dsec dnow ${oNow ? 'onow' : ''}">${oNow ? `<h3 class="oban">🤠 OUTLAW HEAT <b>${heatLabel(now).replace('Outlaw ', '')}</b><span>Scout cars race for fun and don’t count</span></h3>` : `<h3>${fin ? '🏆 ' : ''}Now racing · <b>${heatLabel(now)}</b></h3>`}<div class="dlanes" style="--n:${now.lanes.length}">${now.lanes.map((_, i) => laneCard(now, i)).join('')}</div></div>
         ${deck ? `<div class="dsec ddeck"><h3>On deck · <b>${heatLabel(deck)}</b> ${otag(deck)}</h3><div class="dlanes" style="--n:${deck.lanes.length}">${deck.lanes.map((_, i) => laneCard(deck, i, true)).join('')}</div></div>` : ''}
-        ${hole ? `<div class="dsec dhole"><h3 style="display:inline;margin-right:1vw">In the hole · <b>${heatLabel(hole)}</b> ${otag(hole)}</h3>${hole.lanes.map((cid, i) => { const c = carById(cid); return c && !c.withdrawn ? `<span style="${ccVars(c)}">L${i + 1}: #${c.num} ${bigName(c)}</span>` : ''; }).join('')}</div>` : ''}
-        ${last ? lastRow(last) : ''}
-        </div><div class="dside">${oNow ? `<h3>🤠 Outlaw</h3>${board('prelim', 'outlaw', 20)}` : `<h3>${fin ? 'Finals' : multi ? 'Scouts' : 'Leaderboard'}</h3>${board(now.phase, 'scout', 20)}${multi && !fin ? `<h3 style="margin-top:1.4vh">🤠 Outlaw</h3>${board('prelim', 'outlaw', 3)}` : ''}`}</div></div>`;
+        </div><div class="dside">${oNow ? `<h3>🤠 Outlaw</h3>${board('prelim', 'outlaw', 20)}` : `<h3>${fin ? 'Finals' : multi ? 'Scouts' : 'Leaderboard'}</h3>${board(now.phase, 'scout', 20)}${multi && !fin ? `<h3 style="margin-top:1.4vh">🤠 Outlaw</h3>${board('prelim', 'outlaw', 3)}` : ''}`}${last ? lastSide(last) : ''}</div></div>`;
     }
     app.innerHTML = `<div class="disp"><div class="dh"><div class="ck"></div><h1>${esc(S.settings.packName)} Pinewood Derby</h1><div class="st">${st}</div></div>${body}</div>
       <button class="btn fsbtn" id="bFs">⛶ Full screen</button>`;
@@ -1180,7 +1196,7 @@ function viewSetup() {
       <button class="btn danger" id="bReset">🗑 Erase everything</button>
     </div>
   </section>`;
-  const set = async (k, v) => { st[k] = v; await save(); $('#brandName').textContent = `${st.packName} Pinewood Derby`; if (k === 'packName') { clearTimeout(set.t); set.t = setTimeout(syncHost, 800); } };
+  const set = async (k, v) => { st[k] = v; await save(); $('#brandName').textContent = `${st.packName} Pinewood Derby`; if (['packName', 'lanes', 'scoring', 'finalists'].includes(k)) { clearTimeout(set.t); set.t = setTimeout(syncHost, 800); } };
   $('#sPack').oninput = e => set('packName', e.target.value.trim() || 'Pack');
   $('#sLanes').onchange = e => set('lanes', Math.max(2, Math.min(12, +e.target.value || 4)));
   $('#sScore').onchange = e => set('scoring', e.target.value);
