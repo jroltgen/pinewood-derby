@@ -468,6 +468,135 @@ function divFinished(d) { const f = phaseHeats('final'); return prelimsDone() &&
 const divSettled = d => divFinished(d) && !podiumTies(d).length;
 const inFinals = id => phaseHeats('final').some(h => h.lanes.includes(id));
 
+/* ---------- late arrivals ----------
+   Late cars are mixed into the heats that haven't run yet; heats already raced never change. Every car still racing
+   ends with exactly one counted run in each lane: on-time cars keep the lanes they still need, late cars need all of
+   them. Those (car, lane) runs are split into heats by bipartite edge colouring (Kőnig's theorem): it always fits them
+   into as many heats as the busiest lane or car needs, so each late car adds about one heat, and every heat stays full. */
+function lateNeeds(d, L) {
+  const need = new Map(S.cars.filter(c => !c.withdrawn && divOf(c) === d).map(c => [c.id, new Set([...Array(L).keys()])]));
+  for (const h of S.heats) if (h.phase === 'prelim' && !h.runoff && h.done && hdiv(h) === d)
+    h.lanes.forEach((cid, i) => { if (cid && !h.exhib?.[i]) need.get(cid)?.delete(i); });
+  return need;
+}
+// give every (car, lane) run a heat number 0..H-1 so no heat has a car or a lane twice
+function colorRuns(edges, H) {
+  const atCar = new Map(), atLane = new Map();
+  const at = (m, k) => { if (!m.has(k)) m.set(k, new Map()); return m.get(k); };
+  const freeAt = (m, k) => { const u = at(m, k); for (let c = 0; c < H; c++) if (!u.has(c)) return c; throw new Error('no free heat'); };
+  const put = e => { at(atCar, e.car).set(e.color, e); at(atLane, e.lane).set(e.color, e); };
+  const take = e => { at(atCar, e.car).delete(e.color); at(atLane, e.lane).delete(e.color); };
+  for (const e of shuffle(edges)) {
+    const a = freeAt(atCar, e.car), b = freeAt(atLane, e.lane);
+    if (at(atLane, e.lane).has(a)) {
+      // free heat a at this lane by swapping heats a and b along the alternating path that starts there
+      const path = []; let v = e.lane, onLane = true, col = a;
+      for (;;) { const x = at(onLane ? atLane : atCar, v).get(col); if (!x) break; path.push(x); v = onLane ? x.car : x.lane; onLane = !onLane; col = col === a ? b : a; }
+      path.forEach(take); path.forEach(x => { x.color = x.color === a ? b : a; }); path.forEach(put);
+    }
+    e.color = a; put(e);
+  }
+}
+// fill empty lanes of unraced heats with exhibition cars that count as opponents but earn nothing: the same division
+// first, so every counted car still races a full field; Outlaw heats fall back to Scout cars
+function fillLanes(d) {
+  const L = S.settings.lanes, own = shuffle(S.cars.filter(c => !c.withdrawn && divOf(c) === d).map(c => c.id));
+  const scouts = d === 'outlaw' ? shuffle(S.cars.filter(c => !c.withdrawn && divOf(c) === 'scout').map(c => c.id)) : [];
+  const used = new Map([...own, ...scouts].map(id => [id, 0]));
+  S.heats.forEach(h => h.exhib?.forEach((x, i) => x && used.has(h.lanes[i]) && used.set(h.lanes[i], used.get(h.lanes[i]) + 1)));
+  S.heats.forEach((h, idx) => {
+    if (h.phase !== 'prelim' || h.runoff || h.done || hdiv(h) !== d || !h.lanes.includes(null)) return;
+    const near = new Set([S.heats[idx - 1], S.heats[idx + 1]].flatMap(x => x ? x.lanes : []));
+    const ex = h.exhib ? [...h.exhib] : h.lanes.map(() => false);
+    h.lanes.forEach((cid, i) => { if (cid) return;
+      for (const pool of [own, scouts]) {
+        const order = [...pool].sort((a, b) => used.get(a) - used.get(b)).filter(id => !h.lanes.includes(id));
+        const pick = order.find(id => !near.has(id)) || order[0];
+        if (pick) { h.lanes[i] = pick; ex[i] = true; used.set(pick, used.get(pick) + 1); return; }
+      }
+    });
+    h.exhib = ex.some(Boolean) ? ex : null;
+  });
+}
+function planLate(d) {
+  const L = S.settings.lanes, need = lateNeeds(d, L);
+  const edges = [...need].flatMap(([car, lanes]) => [...lanes].map(lane => ({ car, lane })));
+  const open = S.heats.filter(h => h.phase === 'prelim' && !h.runoff && !h.done && hdiv(h) === d);
+  const load = Array(L).fill(0); edges.forEach(e => load[e.lane]++);
+  const H = Math.max(0, ...load, ...[...need.values()].map(x => x.size));
+  if (H) colorRuns(edges, H);
+  const made = [...Array(H)].map(() => Array(L).fill(null)); edges.forEach(e => { made[e.color][e.lane] = e.car; });
+  // order: try many orders (each step picks a heat sharing as few cars as possible with the one before, ties at random)
+  // and keep the one with the fewest back-to-back runs, counting from the last raced heat
+  const overlap = (a, b) => a.filter(x => x && b.includes(x)).length;
+  const start = [...S.heats].reverse().find(h => h.phase === 'prelim' && h.done && hdiv(h) === d)?.lanes || [];
+  const real = made.filter(l => l.some(Boolean));
+  let best = null, bestCost = Infinity;
+  for (let t = 0; t < 300 && bestCost > 0; t++) {
+    const pool = shuffle(real), seq = []; let prev = start, cost = 0;
+    while (pool.length) {
+      let m = Infinity, pick = [];
+      pool.forEach((l, i) => { const o = overlap(l, prev); if (o < m) { m = o; pick = [i]; } else if (o === m) pick.push(i); });
+      const i = pick[Math.floor(Math.random() * pick.length)]; prev = pool.splice(i, 1)[0]; cost += m; seq.push(prev);
+    }
+    if (cost < bestCost) { bestCost = cost; best = seq; }
+  }
+  const heats = (best || []).map(l => mkHeat('prelim', l, null, d));
+  // new heats take the places of this division's unraced heats; extras go right after them (Scouts) or are
+  // spread through the racing that's left (Outlaws)
+  let k = 0; const out = [];
+  S.heats.forEach(h => { if (!open.includes(h)) out.push(h); else if (k < heats.length) out.push(heats[k++]); });
+  const prelimEnd = () => out.reduce((a, x, i) => x.phase === 'prelim' ? i + 1 : a, 0);
+  const extra = heats.slice(k);
+  if (extra.length && d === 'scout') out.splice(k ? out.indexOf(heats[k - 1]) + 1 : prelimEnd(), 0, ...extra);
+  else extra.forEach((o, n) => { const rest = out.filter(x => x.phase === 'prelim' && !x.done); const before = rest[Math.floor((n + 1) * rest.length / (extra.length + 1))]; out.splice(before ? out.indexOf(before) : prelimEnd(), 0, o); });
+  S.heats = out;
+  fillLanes(d);
+  return { open: open.length, made: heats.length };
+}
+// the schedule rules every plan must keep; returns a list of problems (empty = good)
+function checkPrelims() {
+  const L = S.settings.lanes, bad = [];
+  S.heats.forEach((h, n) => {
+    if (h.phase !== 'prelim' || h.runoff) return;
+    const ids = h.lanes.filter(Boolean);
+    if (h.lanes.length !== L) bad.push(`heat ${n + 1} has ${h.lanes.length} lanes`);
+    if (new Set(ids).size !== ids.length) bad.push(`heat ${n + 1} has a car twice`);
+    if (!h.done) h.lanes.forEach((cid, i) => { const c = carById(cid); if (c && !h.exhib?.[i] && divOf(c) !== hdiv(h)) bad.push(`heat ${n + 1}: #${c.num} counts in the wrong division`); });
+  });
+  for (const d of DIVS) {
+    const runs = new Map();
+    S.heats.forEach(h => { if (h.phase === 'prelim' && !h.runoff && hdiv(h) === d) h.lanes.forEach((cid, i) => { if (cid && !h.exhib?.[i]) runs.set(cid + '|' + i, (runs.get(cid + '|' + i) || 0) + 1); }); });
+    S.cars.filter(c => !c.withdrawn && divOf(c) === d).forEach(c => { for (let i = 0; i < L; i++) { const n = runs.get(c.id + '|' + i) || 0; if (n !== 1) bad.push(`#${c.num} has ${n} counted runs in lane ${i + 1}`); } });
+  }
+  return bad;
+}
+// the old way, kept as a fallback: late cars get their own heats
+function addLateOwnHeats() {
+  const L = S.settings.lanes;
+  const lateS = unscheduled('scout').map(c => c.id), fillers = shuffle(S.cars.filter(c => !c.withdrawn && divOf(c) === 'scout' && !lateS.includes(c.id))), used = new Map(fillers.map(c => [c.id, 0]));
+  let at = phaseHeats('prelim').length;
+  for (const lanes of lateS.length ? buildRotation(lateS, L) : []) {
+    const ex = lanes.map(() => false);
+    lanes.forEach((cid, i) => { if (cid) return;
+      const pick = [...fillers].sort((a, b) => used.get(a.id) - used.get(b.id)).find(c => !lanes.includes(c.id));
+      if (pick) { lanes[i] = pick.id; ex[i] = true; used.set(pick.id, used.get(pick.id) + 1); } });
+    S.heats.splice(at++, 0, mkHeat('prelim', lanes, ex.some(Boolean) ? ex : null));
+  }
+  const lateO = unscheduled('outlaw').map(c => c.id);
+  if (lateO.length) {
+    const add = buildRotation(lateO, L).map(l => mkHeat('prelim', l, null, 'outlaw'));
+    const others = shuffle(S.cars.filter(c => !c.withdrawn && divOf(c) === 'outlaw' && !lateO.includes(c.id)).map(c => c.id)), usedO = new Map(others.map(id => [id, 0]));
+    add.forEach(h => { const ex = h.lanes.map(() => false);
+      h.lanes.forEach((cid, i) => { if (cid) return; const pick = [...others].sort((a, b) => usedO.get(a) - usedO.get(b)).find(id => !h.lanes.includes(id));
+        if (pick) { h.lanes[i] = pick; ex[i] = true; usedO.set(pick, usedO.get(pick) + 1); } });
+      h.exhib = ex.some(Boolean) ? ex : null; });
+    const open = S.heats.filter(x => x.phase === 'prelim' && !x.done);
+    add.forEach((o, k) => { const before = open[Math.round((k + 1) * open.length / (add.length + 1))]; const i = before ? S.heats.indexOf(before) : phaseHeats('prelim').length; S.heats.splice(i, 0, o); });
+    fillOutlawLanes(S.heats);
+  }
+}
+
 /* ---------- photo helpers ---------- */
 function cropToJpeg(src, sw, sh) {
   const W = 640, H = 480, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
@@ -899,7 +1028,7 @@ function viewRace() {
       ${nO ? 'Outlaw cars race each other in their own Outlaw heats, spread through the night. Empty lanes in those heats get Scout cars as exhibition runs, just for fun; those runs don’t count for anyone. Outlaws don’t qualify for the finals.' : ''}</p>
       <p class="muted small">Check in everyone you can before building. Late arrivals can still be added later.</p>
       <button class="btn big primary" id="bBuild" ${active.length < 2 ? 'disabled' : ''}>Build schedule 🏁</button></div>`;
-    $('#bBuild').onclick = async () => { S.heats = buildPrelims(); S.skipFinals = {}; selHeatId = null; await save(); viewRace(); };
+    $('#bBuild').onclick = async () => { S.heats = buildPrelims(); S.skipFinals = {}; delete S.lateUndo; selHeatId = null; await save(); viewRace(); };
     return;
   }
   if (!S.heats.find(h => h.id === selHeatId)) selHeatId = (q[0] || S.heats[S.heats.length - 1]).id;
@@ -910,10 +1039,12 @@ function viewRace() {
 
   let html = '';
   const late = DIVS.flatMap(d => unscheduled(d));
+  if (S.lateUndo && S.heats.filter(x => x.done).length === S.lateUndo.done)
+    html += `<div class="banner">Late cars were mixed into the remaining heats. <button class="btn" data-undolate>↩ Undo</button> <span class="muted small">Puts the schedule back exactly as it was. Available until the next heat is saved.</span></div>`;
   if (late.length && !phaseHeats('final').length) {
     html += `<div class="banner"><b>${late.length} car${late.length > 1 ? 's' : ''} not in the schedule:</b> ${late.map(c => '#' + c.num + ' ' + bigName(c) + (divOf(c) === 'outlaw' ? ' (Outlaw)' : '')).join(', ')}.<br>
-      <button class="btn" data-late style="margin-top:8px">➕ Add heats for late cars</button>
-      <span class="muted small">Each late car gets one run per lane. Late Outlaw heats are spread through the racing that's left. Empty lanes are filled with “exhibition” cars whose runs don't count.</span>
+      <button class="btn" data-late style="margin-top:8px">➕ Mix late cars into the remaining heats</button>
+      <span class="muted small">The heats that haven't run yet are re-planned so every car, late or not, gets one run in each lane. Each late car adds about one heat. Do this between heats.</span>
       ${prel.some(x => x.done) ? '' : `<br><button class="btn" data-rebuild style="margin-top:8px">🔁 Rebuild whole schedule instead (nothing has raced yet)</button>`}</div>`;
   }
   const oh = hdiv(h) === 'outlaw';
@@ -1022,7 +1153,7 @@ function viewRace() {
   document.addEventListener('keydown', key); cleanupFns.push(() => document.removeEventListener('keydown', key));
   $$('[data-rebuild]').forEach(b => b.onclick = async () => {
     if (!confirm('Rebuild the schedule? This ERASES all heat results (including finals).')) return;
-    S.heats = buildPrelims(); S.skipFinals = {};
+    S.heats = buildPrelims(); S.skipFinals = {}; delete S.lateUndo;
     for (const k in pending) delete pending[k]; selHeatId = null; await save(); viewRace();
   });
   $$('[data-nofinals]').forEach(b => b.onclick = async () => { if (!confirm('Cancel these finals and erase their results?')) return; S.heats = S.heats.filter(x => x.phase !== 'final'); selHeatId = null; await save(); viewRace(); });
@@ -1039,31 +1170,23 @@ function viewRace() {
   });
   $$('[data-unskip]').forEach(b => b.onclick = async () => { delete S.skipFinals[b.dataset.unskip]; await save(); viewRace(); });
   $$('[data-late]').forEach(b => b.onclick = async () => {
-    // late Scouts: their own heats at the end of the prelims, empty lanes filled with exhibition Scouts
-    const lateS = unscheduled('scout').map(c => c.id), fillers = shuffle(S.cars.filter(c => !c.withdrawn && divOf(c) === 'scout' && !lateS.includes(c.id))), used = new Map(fillers.map(c => [c.id, 0]));
-    let at = phaseHeats('prelim').length;
-    for (const lanes of lateS.length ? buildRotation(lateS, L) : []) {
-      const ex = lanes.map(() => false);
-      lanes.forEach((cid, i) => { if (cid) return;
-        const pick = [...fillers].sort((a, b) => used.get(a.id) - used.get(b.id)).find(c => !lanes.includes(c.id));
-        if (pick) { lanes[i] = pick.id; ex[i] = true; used.set(pick.id, used.get(pick.id) + 1); } });
-      S.heats.splice(at++, 0, mkHeat('prelim', lanes, ex.some(Boolean) ? ex : null));
+    const before = JSON.stringify(S.heats), done = S.heats.filter(x => x.done).length;
+    try {
+      const st = DIVS.filter(d => unscheduled(d).length).map(d => planLate(d));
+      const bad = checkPrelims(); if (bad.length) throw new Error(bad.slice(0, 3).join('; '));
+      const open = st.reduce((a, x) => a + x.open, 0), made = st.reduce((a, x) => a + x.made, 0);
+      if (!confirm(`Mix the late cars into the races that haven't run yet?\n\nThe ${open} upcoming heat${open === 1 ? '' : 's'} will be re-planned as ${made} heat${made === 1 ? '' : 's'}${made > open ? ` (${made - open} more)` : ''}. Upcoming heats and On Deck will change; heats already raced stay exactly as they are.\n\nYou can undo this until the next heat is saved.`)) { S.heats = JSON.parse(before); return viewRace(); }
+    } catch (e) {
+      console.error(e); S.heats = JSON.parse(before);
+      addLateOwnHeats();
+      alert(`The late cars couldn't be mixed into the remaining heats, so they got heats of their own instead.\n\n(${e.message})`);
     }
-    // late Outlaws: Outlaw heats spread evenly through the prelim heats that haven't run yet
-    const lateO = unscheduled('outlaw').map(c => c.id);
-    if (lateO.length) {
-      const add = buildRotation(lateO, L).map(l => mkHeat('prelim', l, null, 'outlaw'));
-      // other Outlaws fill empty lanes first (exhibition), so a late Outlaw has real Outlaw competition
-      const others = shuffle(S.cars.filter(c => !c.withdrawn && divOf(c) === 'outlaw' && !lateO.includes(c.id)).map(c => c.id)), usedO = new Map(others.map(id => [id, 0]));
-      add.forEach(h => { const ex = h.lanes.map(() => false);
-        h.lanes.forEach((cid, i) => { if (cid) return; const pick = [...others].sort((a, b) => usedO.get(a) - usedO.get(b)).find(id => !h.lanes.includes(id));
-          if (pick) { h.lanes[i] = pick; ex[i] = true; usedO.set(pick, usedO.get(pick) + 1); } });
-        h.exhib = ex.some(Boolean) ? ex : null; });
-      const open = S.heats.filter(x => x.phase === 'prelim' && !x.done);
-      add.forEach((o, k) => { const before = open[Math.round((k + 1) * open.length / (add.length + 1))]; const i = before ? S.heats.indexOf(before) : phaseHeats('prelim').length; S.heats.splice(i, 0, o); });
-      fillOutlawLanes(S.heats);
-    }
-    selHeatId = null; await save(); viewRace();
+    S.lateUndo = { heats: JSON.parse(before), done };
+    for (const k in pending) delete pending[k]; selHeatId = null; await save(); viewRace();
+  });
+  $$('[data-undolate]').forEach(b => b.onclick = async () => {
+    if (!confirm('Put the schedule back the way it was before the late cars were added?')) return;
+    S.heats = S.lateUndo.heats; delete S.lateUndo; selHeatId = null; await save(); viewRace();
   });
   $$('[data-k]').forEach(i => i.onchange = async () => { S.settings.finalists = Math.max(2, +i.value || 2); await save(); viewRace(); });
   $$('[data-finals]').forEach(b => b.onclick = async () => {
@@ -1359,6 +1482,7 @@ function download(name, text, type) { const a = document.createElement('a'); a.h
 
 /* ---------- boot ---------- */
 (async () => {
+  if (location.hash === '#test') return; // tests.html: code only, no saved data, no Firebase
   if (location.hash.startsWith('#join/')) return go(); // a family's phone: no local race data, never hosts
   try { await load(); photos = await DB.all('photos'); } catch (e) { console.error(e); alert('Could not open storage in this browser (private mode?). Data will not be saved.'); }
   go(); initHosting();

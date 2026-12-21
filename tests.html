@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pinewood Derby – schedule tests</title>
+<style>
+body{font:15px/1.45 system-ui,sans-serif;margin:24px;max-width:1000px;color:#1b2333}
+h1{margin:0 0 4px}.muted{color:#6b7385}
+.sum{font-size:20px;font-weight:800;margin:16px 0}.ok{color:#1a9e55}.bad{color:#d62828}
+pre{background:#f3f5fa;border-radius:8px;padding:10px;overflow:auto;font-size:13px}
+table{border-collapse:collapse;margin:8px 0}td,th{border-bottom:1px solid #dde2ec;padding:4px 10px;text-align:left}
+button{font:inherit;padding:8px 14px;border-radius:10px;border:2px solid #123f8a;background:#123f8a;color:#fff;cursor:pointer}
+iframe{display:none}
+</style>
+</head>
+<body>
+<h1>🏁 Schedule tests</h1>
+<p class="muted">Plays out thousands of random race nights using the app's real scheduling code, adds late cars at random points, and checks the rules every schedule must keep. This page never touches saved race data or Firebase.</p>
+<p><label>Race nights: <input id="n" type="number" value="3000" min="10" step="500"></label> <button id="go">Run tests</button></p>
+<div id="out"></div>
+<iframe id="app" src="index.html#test"></iframe>
+<script>
+// Runs inside the app's page (index.html#test) so it uses the exact same code the race computer runs.
+function suite(opts) {
+  const R = Math.random, ri = (a, b) => a + Math.floor(R() * (b - a + 1));
+  let nextId = 0;
+  const newCar = (n, den) => ({ id: 'c' + (nextId++).toString(36) + 'x' + Math.random().toString(36).slice(2, 7), num: n, name: 'Car ' + n, racer: 'R' + n, den, withdrawn: false });
+  const fresh = (L, nS, nO) => {
+    S = DEFAULT(); S.settings.lanes = L; S.settings.phoneCheckin = false;
+    for (let i = 0; i < nS; i++) S.cars.push(newCar(S.cars.length + 1, ['Lion','Tiger','Wolf','Bear','Webelos','Arrow of Light'][i % 6]));
+    for (let i = 0; i < nO; i++) S.cars.push(newCar(S.cars.length + 1, 'Outlaw'));
+    S.heats = buildPrelims();
+  };
+  // finish the next n unraced prelim heats; speed (if given) makes faster cars more likely to win
+  const race = (n, speed) => {
+    for (const h of S.heats) {
+      if (n <= 0) break;
+      if (h.done || h.phase !== 'prelim') continue;
+      const lanes = h.lanes.map((cid, i) => ({ i, cid })).filter(x => x.cid && !carById(x.cid)?.withdrawn);
+      lanes.forEach(x => { x.t = speed ? speed.get(x.cid) + (Math.random() * 2 - 1) * opts.noise : Math.random(); });
+      lanes.sort((a, b) => a.t - b.t);
+      h.results = h.lanes.map(() => null); lanes.forEach((x, k) => { h.results[x.i] = k + 1; });
+      h.mode = 'place'; h.done = true; h.doneAt = Date.now(); n--;
+    }
+  };
+  const openCount = () => S.heats.filter(h => h.phase === 'prelim' && !h.done).length;
+  const doneJSON = () => JSON.stringify(S.heats.filter(h => h.done));
+  const backToBack = () => { let n = 0; const pre = S.heats.filter(h => h.phase === 'prelim');
+    pre.forEach((h, i) => { if (!i) return; const prev = pre[i - 1].lanes; h.lanes.forEach((c, j) => { if (c && !h.exhib?.[j] && prev.includes(c)) n++; }); }); return n; };
+
+  // ---------- 1. random race nights ----------
+  const fails = [], stats = { nights: 0, waves: 0, lateCars: 0, fallback: 0, extraPerLate: [], b2b: 0, runs: 0, emptyCounted: 0 };
+  for (let t = 0; t < opts.nights; t++) {
+    const L = ri(2, 8), nS = ri(0, 40), nO = R() < .4 ? ri(1, 8) : 0;
+    if (nS + nO < 2) continue;
+    fresh(L, nS, nO); stats.nights++;
+    const story = [`lanes ${L}, ${nS} Scouts, ${nO} Outlaws`];
+    const waves = ri(1, 3);
+    try {
+      for (let w = 0; w < waves; w++) {
+        race(ri(0, openCount()), null);
+        story.push(`raced to ${S.heats.filter(h => h.done).length}/${S.heats.length}`);
+        if (R() < .15) { const c = S.cars.filter(c => !c.withdrawn)[ri(0, S.cars.filter(c => !c.withdrawn).length - 1)]; if (c) { c.withdrawn = true; story.push(`#${c.num} withdrawn`); } }
+        const m = ri(1, 6), lateO = nO || R() < .2 ? ri(0, Math.min(2, m)) : 0;
+        for (let i = 0; i < m; i++) S.cars.push(newCar(S.cars.length + 1, i < lateO ? 'Outlaw' : 'Wolf'));
+        story.push(`+${m} late (${lateO} Outlaw)`);
+        const before = doneJSON(), open0 = openCount();
+        let st;
+        try { st = DIVS.filter(d => unscheduled(d).length).map(d => planLate(d)); }
+        catch (e) { stats.fallback++; throw new Error('planLate threw: ' + e.message); }
+        const bad = checkPrelims();
+        if (bad.length) throw new Error('rules broken after adding late cars: ' + bad.slice(0, 4).join('; '));
+        if (doneJSON() !== before) throw new Error('a heat that already ran was changed');
+        if (unscheduled('scout').length || unscheduled('outlaw').length) throw new Error('late car still not in the schedule');
+        stats.waves++; stats.lateCars += m;
+        stats.extraPerLate.push((openCount() - open0) / m);
+      }
+      race(1e9, null);
+      const bad = checkPrelims(); if (bad.length) throw new Error('rules broken at the end: ' + bad.slice(0, 4).join('; '));
+      for (const d of DIVS) for (const r of standings('prelim', d)) {
+        if (r.car.withdrawn) continue;
+        if (r.runs !== L) throw new Error(`#${r.car.num} finished with ${r.runs} counted runs, not ${L}`);
+      }
+      // every counted car raced against a full field (no empty lanes in its heats), when there were enough cars to fill them
+      S.heats.forEach(h => { if (h.phase !== 'prelim' || h.runoff) return; const d = hdiv(h); const pool = S.cars.filter(c => !c.withdrawn && (divOf(c) === d || d === 'outlaw')).length;
+        if (pool >= L && h.lanes.some(x => !x)) stats.emptyCounted++; });
+      stats.b2b += backToBack(); stats.runs += S.heats.reduce((a, h) => a + h.lanes.filter((c, i) => c && !h.exhib?.[i]).length, 0);
+    } catch (e) {
+      if (fails.length < 15) fails.push(story.join(' → ') + '  ✗ ' + e.message);
+      else fails.push(null);
+    }
+  }
+
+  // ---------- 1b. back-to-back runs and heats added, compared with the same nights without late cars ----------
+  const cmp = { base: [0, 0], late: [0, 0], emptyNew: 0, newHeats: 0, per: { early: [], mid: [], nearEnd: [] } };
+  const b2b = () => { let n = 0, runs = 0; const p = S.heats.filter(h => h.phase === 'prelim'); p.forEach((h, i) => h.lanes.forEach((c, j) => { if (!c || h.exhib?.[j]) return; runs++; if (i && p[i - 1].lanes.includes(c)) n++; })); return [n, runs]; };
+  for (let t = 0; t < opts.cmpNights; t++) {
+    const L = ri(2, 8), nS = ri(2 * L, 40), nO = R() < .4 ? ri(1, 6) : 0;
+    fresh(L, nS, nO); race(1e9); let x = b2b(); cmp.base[0] += x[0]; cmp.base[1] += x[1];
+    fresh(L, nS, nO); const total = S.heats.length, upto = ri(0, total); race(upto);
+    const m = ri(1, 4); for (let i = 0; i < m; i++) S.cars.push(newCar(S.cars.length + 1, 'Wolf'));
+    const ids = new Set(S.heats.map(h => h.id)), open0 = S.heats.filter(h => h.phase === 'prelim' && !h.done && hdiv(h) === 'scout').length;
+    planLate('scout');
+    S.heats.filter(h => !ids.has(h.id)).forEach(h => { cmp.newHeats++; if (h.lanes.some(v => !v)) cmp.emptyNew++; });
+    cmp.per[upto < total * .33 ? 'early' : upto < total * .8 ? 'mid' : 'nearEnd'].push((S.heats.filter(h => h.phase === 'prelim' && !h.done && hdiv(h) === 'scout').length - open0) / m);
+    race(1e9); x = b2b(); cmp.late[0] += x[0]; cmp.late[1] += x[1];
+  }
+
+  // ---------- 2. fallback path still works ----------
+  let fallbackOk = false;
+  try { fresh(4, 12, 2); race(5); S.cars.push(newCar(99, 'Wolf'), newCar(100, 'Outlaw')); addLateOwnHeats(); fallbackOk = !unscheduled('scout').length && !unscheduled('outlaw').length; } catch (e) { fallbackOk = false; }
+
+  // ---------- 3. fairness: do late cars end up ranked as accurately as on-time cars? ----------
+  const fair = {};
+  for (const method of ['mixed', 'own']) {
+    let errLate = 0, errOn = 0, nLate = 0, nOn = 0, biasLate = 0, opp = 0;
+    for (let t = 0; t < opts.fairRuns; t++) {
+      fresh(4, opts.fairScouts, 0);
+      const speed = new Map(S.cars.map(c => [c.id, Math.random() * 2]));
+      race(Math.floor(S.heats.length * .35), speed);
+      const late = [];
+      for (let i = 0; i < opts.fairLate; i++) { const c = newCar(S.cars.length + 1, 'Wolf'); S.cars.push(c); speed.set(c.id, Math.random() * 2); late.push(c.id); }
+      if (method === 'mixed') planLate('scout'); else addLateOwnHeats();
+      race(1e9, speed);
+      const st = standings('prelim', 'scout'), truth = [...S.cars].sort((a, b) => speed.get(a.id) - speed.get(b.id)).map(c => c.id);
+      const pos = new Map(); st.forEach(r => { const g = st.filter(x => x.rank === r.rank).length; pos.set(r.car.id, r.rank - 1 + (g - 1) / 2); });
+      st.forEach(r => { const i = pos.get(r.car.id), e = Math.abs(i - truth.indexOf(r.car.id)); if (late.includes(r.car.id)) { errLate += e; nLate++; biasLate += truth.indexOf(r.car.id) - i; } else { errOn += e; nOn++; } });
+      late.forEach(id => { const o = new Set(); S.heats.forEach(h => { if (h.lanes.includes(id)) h.lanes.forEach(x => x && x !== id && o.add(x)); }); opp += o.size; });
+    }
+    fair[method] = { late: errLate / nLate, onTime: errOn / nOn, bias: biasLate / nLate, opponents: opp / (opts.fairRuns * opts.fairLate) };
+  }
+  return { cmp, fails, stats, fallbackOk, fair, avgExtra: stats.extraPerLate.reduce((a, b) => a + b, 0) / Math.max(1, stats.extraPerLate.length) };
+}
+
+const out = document.getElementById('out');
+document.getElementById('go').onclick = run;
+document.getElementById('app').onload = () => { if (location.hash === '#auto') run(); };
+function run() {
+  const win = document.getElementById('app').contentWindow;
+  out.innerHTML = '<p>Running…</p>';
+  setTimeout(() => {
+    const t0 = performance.now();
+    const opts = { nights: +document.getElementById('n').value || 3000, noise: .35, fairRuns: 300, fairScouts: 24, fairLate: 4, cmpNights: 1000 };
+    const avg = a => (a.reduce((x, y) => x + y, 0) / Math.max(1, a.length)).toFixed(2), pct = ([n, d]) => (100 * n / Math.max(1, d)).toFixed(2) + '%';
+    let r; try { r = win.eval('(' + suite.toString() + ')(' + JSON.stringify(opts) + ')'); } catch (e) { out.innerHTML = `<p class="sum bad">The tests themselves crashed: ${e.message}</p>`; return; }
+    const secs = ((performance.now() - t0) / 1000).toFixed(1), failCount = r.fails.length, s = r.stats;
+    window.__results = r;
+    out.innerHTML = `
+      <p class="sum ${failCount || !r.fallbackOk ? 'bad' : 'ok'}">${failCount ? `✗ ${failCount} of ${s.nights} race nights broke a rule` : `✓ All ${s.nights} race nights kept every rule`}${r.fallbackOk ? '' : ' · ✗ fallback failed'}</p>
+      <p class="muted">${s.waves} late-arrival waves, ${s.lateCars} late cars · ${secs}s</p>
+      ${failCount ? `<pre>${r.fails.filter(Boolean).join('\n')}</pre>` : ''}
+      <h3>Checked after every late-arrival wave and at the end of every night</h3>
+      <ul><li>Every car still racing has exactly one counted run in each lane</li><li>Heats that already ran are unchanged</li><li>No car appears twice in a heat; Scouts and Outlaws never count in each other's heats</li><li>Every late car is in the schedule</li><li>Final standings show every car with one counted run per lane</li><li>The fallback (late cars in heats of their own) still works: ${r.fallbackOk ? '✓' : '✗'}</li></ul>
+      <h3>Measurements</h3>
+      <p class="muted">From ${opts.cmpNights} more nights with Scouts at least twice the number of lanes (smaller packs can't avoid back-to-back runs).</p>
+      <table><tr><td>Heats added per late car, arriving early / midway / near the end</td><td><b>${['early', 'mid', 'nearEnd'].map(k => avg(r.cmp.per[k])).join(' / ')}</b></td></tr>
+      <tr><td>Heats made by the re-planner with an empty lane</td><td><b>${r.cmp.emptyNew}</b> of ${r.cmp.newHeats}</td></tr>
+      <tr><td>Back-to-back runs, same nights without late cars</td><td><b>${pct(r.cmp.base)}</b> of runs</td></tr>
+      <tr><td>Back-to-back runs, with late cars mixed in</td><td><b>${pct(r.cmp.late)}</b> of runs</td></tr></table>
+      <h3>Fairness (${opts.fairRuns} simulated nights each: ${opts.fairScouts} on-time Scouts, ${opts.fairLate} late after about a third of the heats)</h3>
+      <p class="muted">Each car gets a hidden true speed; heat results are that speed plus luck. "Ranking error" is how many places a car's final standing is from its true speed ranking, on average. Bias above 0 means late cars end up ranked better than they deserve.</p>
+      <table><tr><th></th><th>Ranking error, late cars</th><th>Ranking error, on-time cars</th><th>Late-car bias (places)</th><th>Different opponents per late car</th></tr>
+      ${['mixed', 'own'].map(m => `<tr><td>${m === 'mixed' ? 'New: mixed into remaining heats' : 'Old: late cars in their own heats'}</td><td>${r.fair[m].late.toFixed(2)}</td><td>${r.fair[m].onTime.toFixed(2)}</td><td>${r.fair[m].bias.toFixed(2)}</td><td>${r.fair[m].opponents.toFixed(1)}</td></tr>`).join('')}</table>`;
+  }, 50);
+}
+</script>
+</body>
+</html>

@@ -11,7 +11,7 @@ A single-page race manager for a Cub Scout pinewood derby. Live at https://jrolt
 - **Race control:** tap cars in finishing order (or enter times from a timer).
 - **Big Screen:** shows who's racing now, who's on deck and who's in the hole, plus a leaderboard, results after each heat, and a podium for each division at the end. The light, high-contrast theme is for bright rooms; a dark theme is available too.
 - **Finals:** the top N cars race again, once per lane, with scores starting fresh.
-- **Late arrivals:** a car checked in after the schedule is built gets its own heats. Other cars fill the empty lanes as exhibition runs that don't count.
+- **Late arrivals:** late cars are mixed into the heats that haven't run yet. Every car still gets exactly one counted run per lane, heats already raced never change, and each late car adds about one heat. Undo is available until the next heat is saved.
 
 ## How the data flows
 
@@ -22,3 +22,7 @@ Phone check-ins go through a Firebase Realtime Database that works like a mailbo
 Setup: put the project's web config in `firebase-config.js`, turn on Anonymous sign-in, and publish `database.rules.json` as the Realtime Database rules.
 
 Third-party libraries are vendored in `lib/` (see `lib/LICENSES.md`).
+
+## Tests
+
+Open `tests.html` (for example https://jroltgen.github.io/pinewood-derby/tests.html) and click **Run tests**. It plays out thousands of random race nights with the app's real scheduling code, adds late cars at random points, checks the schedule rules after every step, and runs a fairness simulation. It never touches saved race data or Firebase.
