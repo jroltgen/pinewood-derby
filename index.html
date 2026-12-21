@@ -180,11 +180,11 @@ body.dark .lb.climb{animation-name:climbd}@keyframes climbd{0%,35%{background:#4
 .lb .nm{flex:1;min-width:0}.lb .nm b{display:block;font-size:min(2.5vh,1.45vw);line-height:1.05;overflow-wrap:break-word}.lb .nm i{font-style:normal;color:var(--dmuted);font-weight:700;font-size:min(1.9vh,1.1vw);display:block;line-height:1.1}
 .lb .sc{font-size:min(2.3vh,1.3vw);color:var(--dtext);font-weight:800;white-space:nowrap}
 .lb .sc small{display:block;font-size:.72em;color:var(--dmuted);text-align:right}
-.wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(18vh,1fr));gap:1.4vh;overflow:hidden;align-content:start}
-.wall .w{background:var(--dcard);border-radius:1.4vh;padding:.8vh;text-align:center;border:.4vh solid var(--cb,var(--dline));box-shadow:var(--dshade)}
+.wall{--tw:18vh;flex:1;min-height:0;display:grid;grid-template-columns:repeat(auto-fill,var(--tw));justify-content:center;gap:min(1.4vh,calc(var(--tw) * .06));overflow:hidden;align-content:start}
+.wall .w{background:var(--dcard);border-radius:1.4vh;padding:min(.8vh,calc(var(--tw) * .04));text-align:center;border:.4vh solid var(--cb,var(--dline));box-shadow:var(--dshade)}
 .wall img,.wall .noimg{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:1vh;background:var(--dimg);display:flex;align-items:center;justify-content:center;font-size:5vh}
-.wall i{display:block;font-style:normal;font-weight:700;font-size:1.8vh;line-height:1.15;color:var(--dmuted);overflow-wrap:break-word}
-.wall b{display:block;font-size:2.3vh;line-height:1.1;margin-top:.5vh;overflow-wrap:break-word}
+.wall i{display:block;font-style:normal;font-weight:700;font-size:min(1.8vh,calc(var(--tw) * .085));line-height:1.15;color:var(--dmuted);overflow-wrap:break-word}
+.wall b{display:block;font-size:min(2.3vh,calc(var(--tw) * .11));line-height:1.1;margin-top:.5vh;overflow-wrap:break-word}
 .center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 .center h2{font-size:7vh;margin:0 0 2vh;color:var(--dhot)}
 .center p{font-size:3.4vh;color:var(--dtext);font-weight:700;margin:0}
@@ -1175,7 +1175,7 @@ function viewDisplay() {
     app.innerHTML = `<div class="disp"><div class="dh"><div class="ck"></div><h1>${esc(S.settings.packName)} Pinewood Derby</h1><div class="st">${st}</div></div>${body}</div>
       <button class="btn fsbtn" id="bFs">⛶ Full screen</button>`;
     if ($('#dqr')) qrInto($('#dqr'), joinUrl());
-    fitBoards(); animateBoards();
+    fitBoards(); animateBoards(); fitWall();
     $('#bFs').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
   };
   render();
@@ -1211,6 +1211,21 @@ function animateBoards() {
     }
     if (is.score !== was.score) el.querySelector('.sc').classList.add('bump');
   });
+}
+function fitWall() {
+  const wall = $('.wall'); if (!wall) return;
+  let tw = Math.min(innerHeight * .26, wall.clientWidth / 3);
+  for (let guard = 0; guard < 60; guard++) {
+    wall.style.setProperty('--tw', tw + 'px');
+    if (wall.scrollHeight <= wall.clientHeight + 1 || tw < 50) break;
+    tw *= .94;
+  }
+  // then grow back in small steps to use the leftover space
+  for (let guard = 0; guard < 8; guard++) {
+    wall.style.setProperty('--tw', tw * 1.015 + 'px');
+    if (wall.scrollHeight > wall.clientHeight + 1) { wall.style.setProperty('--tw', tw + 'px'); break; }
+    tw *= 1.015;
+  }
 }
 function fitBoards() {
   const side = $('.dside'); if (!side) return;
