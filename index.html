@@ -153,6 +153,8 @@ body.dark .dlane:not([style*="--cc"]) .lh{color:#0a1222}
 /* narrower screens (4:3, 5:4): smaller sideways On Deck photos, less space held for names so Now Racing photos stay big */
 @media (max-aspect-ratio:3/2){.ddeck .dlane .imgw{height:7vh;width:9.33vh;margin:.6vh 0 .6vh .6vh}.dnow .dlane>div:last-child{min-height:0}.dnow .dlane .cn{font-size:min(3.4vh,2.3vw)}.ddeck .dlanes{height:14vh}}
 .ddeck .dlane .cn{font-size:min(2.8vh,1.55vw)}.ddeck .dlane .rn{font-size:min(2.2vh,1.25vw)}
+.lbadge{position:absolute;top:calc(min(2.6vh,1.6vw) + 2.6vh);right:.8vh;z-index:2;min-width:min(8vh,5vw);height:min(8vh,5vw);padding:0 .6vh;border-radius:4vh;display:flex;align-items:center;justify-content:center;font-size:min(4vh,2.5vw);font-weight:900;background:#fff;color:var(--dhead);border:.5vh solid var(--dhead);box-shadow:0 .5vh 1.5vh rgba(0,0,0,.35);animation:pop .25s}
+@keyframes pop{from{transform:scale(1.5)}}
 .dside{display:flex;flex-direction:column}
 .dlastside{margin-top:auto;padding-top:1vh;border-top:3px solid var(--dline)}
 .dlastside h3 b{color:var(--dtext);letter-spacing:0;text-transform:none}
