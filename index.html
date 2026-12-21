@@ -59,6 +59,7 @@ div.ph{background:#dfe5f0;display:flex;align-items:center;justify-content:center
 .carc.colored{border-color:var(--cb);border-width:3px}
 .carc.colored .num{background:var(--cc);color:var(--ci);box-shadow:0 0 0 2px #fff}
 .swatches{display:flex;flex-wrap:wrap;gap:8px}
+.swname{margin-top:6px;font-weight:700;color:var(--muted)}
 .sw{width:42px;height:42px;border-radius:50%;border:3px solid #fff;background:var(--sw);box-shadow:0 0 0 2px #c3c9d6;cursor:pointer;padding:0}
 .sw.on{box-shadow:0 0 0 3px var(--navy2),0 0 0 6px #fff,0 0 0 8px var(--navy2);transform:scale(1.05)}
 .carc .cn{font-weight:800;margin-top:6px;line-height:1.2}
@@ -132,17 +133,25 @@ body.dark .dh{background:#0b2f6b}
 .dlane{position:relative;background:var(--dcard);border-radius:2vh;padding:1.2vh;display:flex;flex-direction:column;min-height:0;border:.5vh solid var(--cb,var(--dline));box-shadow:var(--dshade);overflow:hidden}
 .dlane .lh{font-weight:900;font-size:2.6vh;letter-spacing:.1em;background:var(--cc,var(--dhead));color:var(--ci,#fff);margin:-1.2vh -1.2vh 0;padding:.6vh 1.2vh}
 body.dark .dlane:not([style*="--cc"]) .lh{color:#0a1222}
-.dlane .imgw{flex:1;min-height:7vh;margin:1vh 0;border-radius:1.4vh;overflow:hidden;background:var(--dimg);display:flex;align-items:center;justify-content:center;font-size:8vh}
-.dlane .imgw img{width:100%;height:100%;object-fit:contain}
+.dlane .imgw{flex:1;min-height:7vh;margin:1vh 0;display:flex;align-items:center;justify-content:center;font-size:8vh}
+/* keep the same space for names on every card, so all the photos come out the same size */
+.dnow .dlane>div:last-child{min-height:min(13vh,9.5vw)}
+/* photos are saved as 4:3 landscape; show them whole, at 4:3, as big as the card allows */
+.dlane .imgw img{max-width:100%;max-height:100%;width:auto;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:1.4vh;display:block}
+.dlane .imgw .ph43{height:100%;max-width:100%;aspect-ratio:4/3;background:var(--dimg);border-radius:1.4vh;display:flex;align-items:center;justify-content:center}
 .dlane .cn{font-size:min(3.8vh,2.2vw);font-weight:900;line-height:1.08;overflow-wrap:break-word}
 .dlane .rn{font-size:min(2.8vh,1.6vw);font-weight:700;color:var(--dmuted);line-height:1.15;margin-top:.3vh;overflow-wrap:break-word}
 .dlane.empty{align-items:center;justify-content:center;color:var(--dmuted);font-size:3vh;opacity:.6}
-.ddeck .dlanes{flex:none;height:16vh}
-.ddeck .dlane{flex-direction:row;gap:1vw;align-items:stretch;padding:0;border-width:.4vh}
-.ddeck .dlane .lh{writing-mode:vertical-rl;transform:rotate(180deg);margin:0;padding:1vh .5vh;font-size:2vh;text-align:center}
-.ddeck .dlane .imgw{flex:none;width:28%;margin:1vh 0;font-size:4vh}
-.ddeck .dlane>div:last-child{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;padding-right:.6vw}
-@media (max-aspect-ratio:3/2){.ddeck .dlane .imgw{display:none}.ddeck .dlane>div:last-child{padding-left:.4vw}}
+.ddeck .dlanes{flex:none;height:17vh}
+.ddeck .dlane{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:.8vw;padding:0;border-width:.4vh}
+.ddeck .dlane .lh{grid-column:1/-1;margin:0;padding:.3vh 1vh;font-size:1.9vh}
+.ddeck .dlane .exhtag{grid-column:1/-1;margin:.4vh .6vh 0;font-size:1.6vh}
+.ddeck .dlane .imgw{grid-column:1;flex:none;height:10vh;width:13.33vh;margin:.8vh 0 .8vh .8vh;font-size:4vh;align-self:center}
+.ddeck .dlane .imgw img,.ddeck .dlane .imgw .ph43{width:100%;height:100%;max-width:none;max-height:none}
+.ddeck .dlane>div:last-child{grid-column:2;min-width:0;display:flex;flex-direction:column;justify-content:center;padding-right:.6vw}
+.ddeck .lbadge{display:none}
+/* narrower screens (4:3, 5:4): smaller sideways On Deck photos, less space held for names so Now Racing photos stay big */
+@media (max-aspect-ratio:3/2){.ddeck .dlane .imgw{height:7vh;width:9.33vh;margin:.6vh 0 .6vh .6vh}.dnow .dlane>div:last-child{min-height:0}.dnow .dlane .cn{font-size:min(3.4vh,2.3vw)}.ddeck .dlanes{height:14vh}}
 .ddeck .dlane .cn{font-size:min(2.8vh,1.55vw)}.ddeck .dlane .rn{font-size:min(2.2vh,1.25vw)}
 .dhole{font-size:2.3vh;color:var(--dtext);font-weight:700}
 .dlast{font-size:2.3vh;color:var(--dtext);font-weight:800}
@@ -195,6 +204,11 @@ body.dark .flash .fc.w1 .fp{color:#ffd54a}
 body.route-join main{max-width:560px;padding:0 0 40px}
 .jhead{background:var(--navy);color:#fff;padding:16px;display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px}
 .jwrap{padding:14px}
+.sideways{display:flex;align-items:center;gap:12px;background:#fff6d9;border:2px solid #f5c542;border-radius:12px;padding:10px 12px;margin:0 0 10px}
+.sideways b{display:block;font-size:19px}.sideways span{font-size:14px;color:#5a4a1a}
+.rot{display:inline-block;font-size:34px;animation:turn 2.4s ease-in-out infinite}
+@keyframes turn{0%,25%{transform:rotate(0)}50%,85%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+.msg.warn{background:#fff1c7;color:#6b4e00;border-radius:10px;padding:8px 10px;font-size:15px;text-align:left}
 .jphoto{display:block;position:relative;aspect-ratio:4/3;background:#1d2433;border-radius:14px;overflow:hidden;color:#cfd8ea;cursor:pointer;margin:0}
 .jphoto img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
 .jphoto .hintc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
@@ -238,12 +252,14 @@ const DIVS = ['scout', 'outlaw'];
 const DIVNAME = { scout: 'Scouts', outlaw: 'Outlaw' };
 const divOf = c => c?.den === 'Outlaw' ? 'outlaw' : 'scout';
 const PALETTE = [['Red','#d62828','#fff'],['Orange','#f77f00','#000'],['Yellow','#fcc419','#000'],['Green','#2b9348','#fff'],['Teal','#0f9d9a','#fff'],['Blue','#1d4ed8','#fff'],
-  ['Purple','#7b2cbf','#fff'],['Pink','#e8458b','#fff'],['Black','#1f1f1f','#fff'],['Silver','#a7b0ba','#000'],['Brown','#8b5a2b','#fff'],['White','#ffffff','#000']];
+  ['Purple','#7b2cbf','#fff'],['Pink','#e8458b','#fff'],['Black','#1f1f1f','#fff'],['Silver','#a7b0ba','#000'],['Brown','#8b5a2b','#fff'],['White','#ffffff','#000'],
+  ['Maroon','#7a1027','#fff'],['Coral','#ff7a6b','#000'],['Gold','#c9a227','#000'],['Lime','#8fd14f','#000'],['Forest','#1b5e20','#fff'],['Mint','#8ee0c4','#000'],
+  ['Sky','#5bc0f0','#000'],['Navy','#0b2a6b','#fff'],['Lavender','#b9a3e3','#000'],['Magenta','#c21875','#fff'],['Tan','#d6b98c','#000'],['Gray','#5f6b76','#fff']];
 const colorOf = c => { const p = PALETTE.find(x => x[0] === c?.color); return p ? { name: p[0], hex: p[1], ink: p[2] } : null; };
 const ccVars = c => { const k = colorOf(c); return k ? `--cc:${k.hex};--ci:${k.ink};--cb:${k.name === 'White' ? '#7d8799' : k.hex};` : ''; };
-const swatchesHtml = sel => `<div class="swatches">${PALETTE.map(([n, h]) => `<button type="button" class="sw ${sel === n ? 'on' : ''}" data-color="${n}" style="--sw:${h}" title="${n}" aria-label="${n}" aria-pressed="${sel === n}"></button>`).join('')}</div>`;
+const swatchesHtml = sel => `<div class="swatches">${PALETTE.map(([n, h]) => `<button type="button" class="sw ${sel === n ? 'on' : ''}" data-color="${n}" style="--sw:${h}" title="${n}" aria-label="${n}" aria-pressed="${sel === n}"></button>`).join('')}</div><div class="swname">${sel || 'Tap a color'}</div>`;
 function bindSwatches(root, get, set) {
-  $$('[data-color]', root).forEach(b => b.onclick = () => { set(get() === b.dataset.color ? '' : b.dataset.color); $$('[data-color]', root).forEach(x => { x.classList.toggle('on', x.dataset.color === get()); x.setAttribute('aria-pressed', x.dataset.color === get()); }); });
+  $$('[data-color]', root).forEach(b => b.onclick = () => { set(get() === b.dataset.color ? '' : b.dataset.color); $$('[data-color]', root).forEach(x => { x.classList.toggle('on', x.dataset.color === get()); x.setAttribute('aria-pressed', x.dataset.color === get()); }); const nm = $('.swname', root); if (nm) nm.textContent = get() || 'Tap a color'; });
 }
 const IDEAS = ['Lightning Bolt','Thunder Pickle','Blue Comet','Turbo Taco','Rocket Raccoon','Speedy Gonzo','The Flash Tortoise','Red Rocket','Nitro Narwhal','Gravity Gremlin','Wood Chuck Norris','Pine Rider','Zoom Zoom','Silver Bullet','Cheetah Chaser','Dragon Fire','Hot Dog Hot Rod','Ninja Noodle','Sir Speeds-a-Lot','Galaxy Glider','Banana Blaster','Mighty Moose','Shark Attack','Golden Eagle','Thunder Duck'];
 const loaded = {};
@@ -419,7 +435,7 @@ function cropToJpeg(src, sw, sh) {
   cv.getContext('2d').drawImage(src, (W - dw) / 2, (H - dh) / 2, dw, dh);
   return cv.toDataURL('image/jpeg', 0.8);
 }
-const fileToJpeg = f => new Promise((res, rej) => { const img = new Image(); img.onload = () => { res(cropToJpeg(img, img.naturalWidth, img.naturalHeight)); URL.revokeObjectURL(img.src); }; img.onerror = rej; img.src = URL.createObjectURL(f); });
+const fileToJpeg = f => new Promise((res, rej) => { const img = new Image(); img.onload = () => { fileToJpeg.tall = img.naturalHeight > img.naturalWidth; res(cropToJpeg(img, img.naturalWidth, img.naturalHeight)); URL.revokeObjectURL(img.src); }; img.onerror = rej; img.src = URL.createObjectURL(f); });
 const pimg = (id, cls = 'ph') => photos.get(id) ? `<img class="${cls}" src="${photos.get(id)}" alt="">` : `<div class="${cls}">🏎️</div>`;
 const dimg = id => photos.get(id) ? `<img src="${photos.get(id)}" alt="">` : `<div class="noimg">🏎️</div>`;
 
@@ -568,6 +584,7 @@ function viewCheckin() {
   <div class="checkin">
     <section class="card">
       <h2 id="fTitle">🏁 Check in your car!</h2>
+      <div class="sideways"><span class="rot">📱</span><div><b>Take the picture sideways</b><span>Hold the tablet or phone the long way, with the whole car side-on in the frame.</span></div></div>
       <div class="cam" id="cam"><div class="hintc"><div>📷</div>Take a picture of your car</div></div>
       <div class="cam-btns">
         <button class="btn big primary" id="bCam">📷 Start camera</button>
@@ -753,9 +770,10 @@ function viewJoin(code) {
       <div id="jmine"></div>
       <div class="card">
         <h2>${e ? `✏️ Edit ${e.num ? 'car #' + e.num : 'your car'}` : list.length ? '➕ Check in another car' : '🏁 Check in your car!'}</h2>
+        <div class="sideways"><span class="rot">📱</span><div><b>Turn your phone sideways</b><span>Hold it the long way so the whole car fits in the picture.</span></div></div>
         <label class="jphoto" for="jFile" id="jPhoto"></label>
         <input type="file" accept="image/*" capture="environment" id="jFile" hidden>
-        <p class="muted small" style="margin:6px 0 0">Tip: turn your phone sideways 📱↔️ so the whole car fits.</p>
+        <div class="msg warn" id="jtall" hidden>That picture was taken tall, so the ends of the car may be cut off. Turn your phone sideways and tap the picture to retake it.</div>
         <label for="jName">What's your car's name?</label>
         <div class="namebox"><input id="jName" maxlength="32" placeholder="Thunder Pickle" autocomplete="off" value="${esc(e?.name)}"><button class="btn" id="jIdea" type="button">🎲</button></div>
         <label for="jRacer">Racer's name</label>
@@ -768,9 +786,9 @@ function viewJoin(code) {
         <div class="msg" id="jmsg"></div>
       </div>`;
     if (e && photo == null) photo = e.photo || null;
-    const showPhoto = () => { $('#jPhoto').innerHTML = photo ? `<img src="${photo}" alt=""><span class="re">📸 Retake</span>` : `<div class="hintc"><div>📸</div>Tap to take a picture of your car</div>`; };
+    const showPhoto = () => { $('#jPhoto').innerHTML = photo ? `<img src="${photo}" alt=""><span class="re">📸 Retake</span>` : `<div class="hintc"><div class="rot">📱</div>Turn your phone sideways, then tap to take a picture of your car</div>`; };
     showPhoto();
-    $('#jFile').onchange = async ev => { const f = ev.target.files[0]; ev.target.value = ''; if (!f) return; try { photo = await fileToJpeg(f); showPhoto(); $('#jmsg').textContent = ''; } catch { $('#jmsg').textContent = 'Couldn’t read that picture. Try again.'; } };
+    $('#jFile').onchange = async ev => { const f = ev.target.files[0]; ev.target.value = ''; if (!f) return; try { photo = await fileToJpeg(f); showPhoto(); $('#jmsg').textContent = ''; $('#jtall').hidden = !fileToJpeg.tall; } catch { $('#jmsg').textContent = 'Couldn’t read that picture. Try again.'; } };
     $('#jIdea').onclick = () => { $('#jName').value = IDEAS[Math.floor(Math.random() * IDEAS.length)]; };
     bindSwatches($('#jColor'), () => color, v => { color = v; });
     showMine();
@@ -1041,11 +1059,11 @@ function viewDisplay() {
     const st = !prel.length ? 'Check-in open' : allDone ? 'Final results' : q[0]?.phase === 'final' ? 'Finals'
       : `${prel.filter(h => h.done).length} of ${prel.length} heats complete`;
     let body;
-    const laneCard = (h, i) => { const c = carById(h.lanes[i]);
+    const laneCard = (h, i, compact) => { const c = carById(h.lanes[i]);
       if (!c || c.withdrawn) return `<div class="dlane empty"><div class="lh">LANE ${i + 1}</div>empty</div>`;
       const lr = liveRes[h.id], lp = lr && (S.settings.scoring === 'time' ? heatPlaces({ ...h, mode: 'time', results: lr }) : lr)[i];
-      return `<div class="dlane ${isExhib(h, i) ? 'exh' : ''}" style="${ccVars(c)}">${lp ? `<div class="lbadge ${lp <= 3 ? 'p' + lp : ''}">${lr[i] === 'DNF' ? 'DNF' : ord(lp)}</div>` : ''}<div class="lh">LANE ${i + 1}</div>${isExhib(h, i) ? '<div class="exhtag">Exhibition · just for fun</div>' : ''}<div class="imgw">${photos.get(c.id) ? `<img src="${photos.get(c.id)}" alt="">` : '🏎️'}</div>
-        <div><div class="cn">#${c.num} ${bigName(c)}</div><div class="rn">${subLine(c, esc(c.den))}</div></div></div>`; };
+      return `<div class="dlane ${isExhib(h, i) ? 'exh' : ''}" style="${ccVars(c)}">${lp ? `<div class="lbadge ${lp <= 3 ? 'p' + lp : ''}">${lr[i] === 'DNF' ? 'DNF' : ord(lp)}</div>` : ''}<div class="lh">LANE ${i + 1}</div>${isExhib(h, i) ? '<div class="exhtag">Exhibition · just for fun</div>' : ''}<div class="imgw">${photos.get(c.id) ? `<img src="${photos.get(c.id)}" alt="">` : '<div class="ph43">🏎️</div>'}</div>
+        <div><div class="cn">#${c.num} ${bigName(c)}</div><div class="rn">${compact ? subLine(c) : subLine(c, esc(c.den))}</div></div></div>`; };
     const board = (phase, d, n) => `<div class="lbs">${standings(phase, d).slice(0, n).map(r => `<div class="lb" style="${ccVars(r.car)}"><div class="rk">${r.rank}</div>${dimg(r.car.id)}<div class="nm"><b>#${r.car.num} ${bigName(r.car)}</b><i>${subLine(r.car)}</i></div><div class="sc">${scoreText(r)}<small>${r.runs} run${r.runs === 1 ? '' : 's'}</small></div></div>`).join('')}</div>`.replace('<div class="lbs"></div>', '') || '<p style="color:var(--dmuted);font-size:2.4vh;font-weight:700">Results will show up here after the first heat.</p>';
     if (!prel.length) {
       const cars = S.cars.filter(c => !c.withdrawn).sort((a, b) => a.num - b.num);
@@ -1071,7 +1089,7 @@ function viewDisplay() {
           return `<span style="${ccVars(x.c)}"><em class="${place && place <= 3 ? 'p' + place : ''}">${x.t === 'DNF' ? 'DNF' : place ? ord(place) : 'fun'}</em>#${x.c.num} ${bigName(x.c)}${x.pts == null ? '' : `<small>${tm && x.t !== 'DNF' ? x.t.toFixed(3) + 's' : '+' + x.pts}</small>`}</span>`; }).join('')}</div>`; };
       body = `<div class="dbody"><div class="dmain">
         <div class="dsec dnow ${oNow ? 'onow' : ''}">${oNow ? `<h3 class="oban">🤠 OUTLAW HEAT <b>${heatLabel(now).replace('Outlaw ', '')}</b><span>Scout cars race for fun and don’t count</span></h3>` : `<h3>${fin ? '🏆 ' : ''}Now racing · <b>${heatLabel(now)}</b></h3>`}<div class="dlanes" style="--n:${now.lanes.length}">${now.lanes.map((_, i) => laneCard(now, i)).join('')}</div></div>
-        ${deck ? `<div class="dsec ddeck"><h3>On deck · <b>${heatLabel(deck)}</b> ${otag(deck)}</h3><div class="dlanes" style="--n:${deck.lanes.length}">${deck.lanes.map((_, i) => laneCard(deck, i)).join('')}</div></div>` : ''}
+        ${deck ? `<div class="dsec ddeck"><h3>On deck · <b>${heatLabel(deck)}</b> ${otag(deck)}</h3><div class="dlanes" style="--n:${deck.lanes.length}">${deck.lanes.map((_, i) => laneCard(deck, i, true)).join('')}</div></div>` : ''}
         ${hole ? `<div class="dsec dhole"><h3 style="display:inline;margin-right:1vw">In the hole · <b>${heatLabel(hole)}</b> ${otag(hole)}</h3>${hole.lanes.map((cid, i) => { const c = carById(cid); return c && !c.withdrawn ? `<span style="${ccVars(c)}">L${i + 1}: #${c.num} ${bigName(c)}</span>` : ''; }).join('')}</div>` : ''}
         ${last ? lastRow(last) : ''}
         </div><div class="dside">${oNow ? `<h3>🤠 Outlaw</h3>${board('prelim', 'outlaw', 20)}` : `<h3>${fin ? 'Finals' : multi ? 'Scouts' : 'Leaderboard'}</h3>${board(now.phase, 'scout', 20)}${multi && !fin ? `<h3 style="margin-top:1.4vh">🤠 Outlaw</h3>${board('prelim', 'outlaw', 3)}` : ''}`}</div></div>`;
