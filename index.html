@@ -92,6 +92,10 @@ table{width:100%;border-collapse:collapse}
 th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
 th{font-size:13px;text-transform:uppercase;color:var(--muted);letter-spacing:.04em}
 tr.sel td{background:#eaf0ff}
+tr.orow td{background:#fbeee6}tr.orow.sel td{background:#f6d8c6}
+.card.outlawheat{border:3px solid #a8430f}
+.obanner{background:repeating-linear-gradient(-45deg,#a8430f 0 14px,#8a340a 14px 28px);color:#fff;font-weight:900;letter-spacing:.06em;margin:-18px -18px 14px;padding:10px 18px;border-radius:12px 12px 0 0}
+.obanner span{font-weight:600;letter-spacing:0;margin-left:10px;font-size:14px}
 tr.click{cursor:pointer}tr.click:hover td{background:#f5f7fc}
 .lc{display:inline-block;min-width:44px;padding:2px 6px;border-radius:6px;background:#eef1f7;font-weight:700;text-align:center;margin-right:4px}
 .lc sup{font-size:11px;color:var(--navy2)}
@@ -118,6 +122,12 @@ body.dark .dh{background:#0b2f6b}
 .dnow{flex:1;min-height:0;display:flex;flex-direction:column}
 .dnow h3{font-size:3.8vh;color:var(--dhot)}
 .dnow h3 b{color:var(--dtext)}
+.oban{background:repeating-linear-gradient(-45deg,#a8430f 0 2vh,#8a340a 2vh 4vh);color:#fff!important;padding:.8vh 1.4vw;border-radius:1.2vh;display:flex;align-items:baseline;gap:1.2vw;flex-wrap:wrap;letter-spacing:.06em}
+.oban b{color:#ffe08a!important}.oban span{font-size:2.3vh;letter-spacing:0;text-transform:none;font-weight:800;margin-left:auto}
+.onow .dlane{border-style:dashed}
+.dlane.exh{opacity:.9}.exhtag{background:#fff1c7;color:#6b4e00;font-weight:900;font-size:min(2vh,1.2vw);text-align:center;border-radius:.8vh;padding:.3vh .4vw;margin-top:.6vh}
+.otag{display:inline-block;background:#a8430f;color:#fff;border-radius:.8vh;padding:.1vh .8vw;font-size:.85em;letter-spacing:.04em}
+.oflash h2{color:#a8430f}.flash .fc.fx{opacity:.75}.flash .fpts{font-size:2.6vh;font-weight:900;margin-top:.6vh}.flash .fc.fx .fpts{color:var(--dmuted)}
 .dlanes{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:1.2vw;flex:1;min-height:0}
 .dlane{background:var(--dcard);border-radius:2vh;padding:1.2vh;display:flex;flex-direction:column;min-height:0;border:.5vh solid var(--cb,var(--dline));box-shadow:var(--dshade);overflow:hidden}
 .dlane .lh{font-weight:900;font-size:2.6vh;letter-spacing:.1em;background:var(--cc,var(--dhead));color:var(--ci,#fff);margin:-1.2vh -1.2vh 0;padding:.6vh 1.2vh}
@@ -311,9 +321,37 @@ function buildRotation(ids, L) {
   for (let i = 0; i < N; i++) heats.push(offs.map(o => ids[(i + o) % N]));
   return heats.filter(h => h.some(Boolean));
 }
-const mkHeat = (phase, lanes, exhib) => ({ id: uid(), phase, lanes, exhib: exhib || null, results: null, done: false, mode: null });
-// Scouts and Outlaws share the preliminary heats; only the standings are separate
-const buildPrelims = () => buildRotation(S.cars.filter(c => !c.withdrawn).map(c => c.id), S.settings.lanes).map(l => mkHeat('prelim', l));
+const mkHeat = (phase, lanes, exhib, div) => ({ id: uid(), phase, ...(div === 'outlaw' ? { div } : {}), lanes, exhib: exhib || null, results: null, done: false, mode: null });
+const hdiv = h => h.div || 'scout';
+/* Scouts race Scouts in Scout heats. Outlaws race Outlaws in Outlaw heats, spread evenly between the Scout heats;
+   their empty lanes get Scout cars as exhibition runs, just for fun, which never count for anyone. */
+function buildPrelims() {
+  const L = S.settings.lanes, act = S.cars.filter(c => !c.withdrawn);
+  const ids = d => act.filter(c => divOf(c) === d).map(c => c.id);
+  const scout = ids('scout').length ? buildRotation(ids('scout'), L).map(l => mkHeat('prelim', l)) : [];
+  const outlaw = ids('outlaw').length ? buildRotation(ids('outlaw'), L).map(l => mkHeat('prelim', l, null, 'outlaw')) : [];
+  const out = [];
+  scout.forEach((h, i) => { outlaw.forEach((o, k) => { if (Math.floor((k + 1) * scout.length / (outlaw.length + 1)) === i) out.push(o); }); out.push(h); });
+  if (!scout.length) out.push(...outlaw);
+  fillOutlawLanes(out);
+  return out;
+}
+// put Scout cars in the empty lanes of Outlaw heats that haven't run yet: kids who've had the fewest
+// exhibition runs first, and never someone racing in the heat just before or after
+function fillOutlawLanes(heats) {
+  const scouts = shuffle(S.cars.filter(c => !c.withdrawn && divOf(c) === 'scout').map(c => c.id)), used = new Map(scouts.map(id => [id, 0]));
+  heats.forEach(h => h.exhib?.forEach((x, i) => x && used.has(h.lanes[i]) && used.set(h.lanes[i], used.get(h.lanes[i]) + 1)));
+  heats.forEach((h, idx) => {
+    if (hdiv(h) !== 'outlaw' || h.done || !h.lanes.includes(null)) return;
+    const near = new Set([heats[idx - 1], heats[idx + 1]].flatMap(x => x ? x.lanes : []));
+    const ex = h.exhib ? [...h.exhib] : h.lanes.map(() => false);
+    h.lanes.forEach((cid, i) => { if (cid) return;
+      const order = [...scouts].sort((a, b) => used.get(a) - used.get(b)).filter(id => !h.lanes.includes(id));
+      const pick = order.find(id => !near.has(id)) || order[0]; // small packs: everyone may be racing next door
+      if (pick) { h.lanes[i] = pick; ex[i] = true; used.set(pick, used.get(pick) + 1); } });
+    h.exhib = ex.some(Boolean) ? ex : null;
+  });
+}
 
 function heatPlaces(h) {
   const r = h.results || [];
@@ -323,42 +361,48 @@ function heatPlaces(h) {
   e.forEach((x, k) => { out[x.i] = k > 0 && e[k - 1].v === x.v ? out[e[k - 1].i] : k + 1; });
   return out;
 }
-/* Finish-place scoring: an Outlaw shouldn't cost a Scout points, so when heats are mixed, Scouts are ranked by the
-   share of other Scouts they beat. Outlaws may never meet each other, so they're ranked on place against everyone. */
+/* Points for place, highest total wins: with 4 lanes, 1st = 4, 2nd = 3, 3rd = 2, 4th = 1. Only cars of the heat's own
+   division count, so in an Outlaw heat the Outlaws are placed among themselves and the Scout exhibition cars are skipped. */
+function heatPoints(h) {
+  const pl = heatPlaces(h), d = hdiv(h);
+  // every car of the heat's division is an opponent, exhibition or not; only non-exhibition cars earn points
+  const rival = h.lanes.map((cid, i) => { const c = carById(cid); return !!c && pl[i] != null && divOf(c) === d; });
+  return h.lanes.map((_, i) => rival[i] && !h.exhib?.[i] ? h.lanes.length - rival.filter((r, j) => r && pl[j] < pl[i]).length : null);
+}
 function standings(phase, div) {
-  const timeMode = S.settings.scoring === 'time', byBeat = !timeMode && phase === 'prelim' && div === 'scout' && multiDiv();
-  const rows = new Map(S.cars.filter(c => divOf(c) === div).map(c => [c.id, { car: c, runs: 0, pts: 0, firsts: 0, beat: 0, faced: 0, byBeat, times: [], best: null }]));
+  const timeMode = S.settings.scoring === 'time';
+  const rows = new Map(S.cars.filter(c => divOf(c) === div).map(c => [c.id, { car: c, runs: 0, pts: 0, firsts: 0, times: [], best: null }]));
   for (const h of S.heats) {
-    if (h.phase !== phase || !h.done) continue;
-    const pl = heatPlaces(h);
+    if (h.phase !== phase || hdiv(h) !== div || !h.done) continue;
+    const pts = heatPoints(h);
     h.lanes.forEach((cid, i) => {
-      const row = rows.get(cid); if (!row || pl[i] == null || h.exhib?.[i]) return;
-      row.runs++; row.pts += pl[i]; if (pl[i] === 1) row.firsts++;
-      h.lanes.forEach((o, j) => { if (j === i || pl[j] == null || !rows.has(o)) return; row.faced++; row.beat += pl[i] < pl[j] ? 1 : pl[i] === pl[j] ? .5 : 0; });
+      const row = rows.get(cid); if (!row || pts[i] == null) return;
+      row.runs++; row.pts += pts[i]; if (pts[i] === h.lanes.length) row.firsts++;
       if (h.mode === 'time') { const t = h.results[i]; row.times.push(t === 'DNF' ? S.settings.dnfTime : t); if (t !== 'DNF' && (row.best == null || t < row.best)) row.best = t; }
     });
   }
   const list = [...rows.values()].filter(r => r.runs > 0);
-  list.forEach(r => { r.avgPts = r.pts / r.runs; r.pct = r.faced ? r.beat / r.faced : 0; r.avgTime = r.times.length ? r.times.reduce((a, b) => a + b, 0) / r.times.length : null; });
-  const cmp = timeMode ? (a, b) => a.avgTime - b.avgTime : byBeat ? (a, b) => b.pct - a.pct : (a, b) => (a.avgPts - b.avgPts) || (b.firsts - a.firsts);
+  list.forEach(r => { r.avgPts = r.pts / r.runs; r.avgTime = r.times.length ? r.times.reduce((a, b) => a + b, 0) / r.times.length : null; });
+  const cmp = timeMode ? (a, b) => a.avgTime - b.avgTime : (a, b) => (b.avgPts - a.avgPts) || (b.firsts - a.firsts);
   list.sort((a, b) => cmp(a, b) || (a.car.num - b.car.num));
   list.forEach((r, i) => { r.rank = i && cmp(list[i - 1], r) === 0 ? list[i - 1].rank : i + 1; });
   return list;
 }
-const scoreText = r => S.settings.scoring === 'time' ? (r.avgTime != null ? r.avgTime.toFixed(3) + 's avg' : '') : r.byBeat ? `beat ${r.beat} of ${r.faced}` : `${r.pts} pt${r.pts === 1 ? '' : 's'}`;
-const phaseHeats = p => S.heats.filter(h => h.phase === p);
+const scoreText = r => S.settings.scoring === 'time' ? (r.avgTime != null ? r.avgTime.toFixed(3) + 's avg' : '') : `${r.pts} pt${r.pts === 1 ? '' : 's'}`;
+const phaseHeats = (p, d) => S.heats.filter(h => h.phase === p && (!d || hdiv(h) === d));
 const queue = () => S.heats.filter(h => !h.done);
 // divisions with cars in the schedule
-function usedDivs() { const ids = new Set(S.heats.flatMap(h => h.lanes)); return DIVS.filter(d => S.cars.some(c => ids.has(c.id) && divOf(c) === d)); }
+function usedDivs() { return DIVS.filter(d => phaseHeats('prelim', d).length); }
 const multiDiv = () => usedDivs().includes('outlaw');
-function heatLabel(h) { const list = phaseHeats(h.phase); return (h.phase === 'final' ? 'Finals Heat ' : 'Heat ') + (list.indexOf(h) + 1) + ' of ' + list.length; }
-function unscheduled() {
-  const inSched = new Set(); phaseHeats('prelim').forEach(h => h.lanes.forEach((c, i) => c && !h.exhib?.[i] && inSched.add(c)));
-  return S.cars.filter(c => !c.withdrawn && !inSched.has(c.id));
+function heatLabel(h) { const d = hdiv(h), list = phaseHeats(h.phase, d); return (d === 'outlaw' ? 'Outlaw Heat ' : h.phase === 'final' ? 'Finals Heat ' : 'Heat ') + (list.indexOf(h) + 1) + ' of ' + list.length; }
+function unscheduled(d) {
+  const inSched = new Set(); phaseHeats('prelim', d).forEach(h => h.lanes.forEach((c, i) => c && !h.exhib?.[i] && inSched.add(c)));
+  return S.cars.filter(c => !c.withdrawn && divOf(c) === d && !inSched.has(c.id));
 }
 const prelimsDone = () => phaseHeats('prelim').length > 0 && phaseHeats('prelim').every(h => h.done);
 // finals are for Scouts only; Outlaws are decided by the preliminary heats
 const finalRanking = d => standings(d === 'scout' && phaseHeats('final').length ? 'final' : 'prelim', d);
+const isExhib = (h, i) => !!h.exhib?.[i];
 function divFinished(d) { const f = phaseHeats('final'); return prelimsDone() && (d === 'outlaw' || (f.length ? f.every(h => h.done) : !!S.skipFinals.scout)); }
 const inFinals = id => phaseHeats('final').some(h => h.lanes.includes(id));
 
@@ -773,12 +817,12 @@ function viewRace() {
   const prel = phaseHeats('prelim'), q = queue();
   if (!S.cars.length) { app.innerHTML = `<div class="card"><h2>No cars yet</h2><p><a href="#checkin">Check in some cars</a> first (or add demo cars on the <a href="#setup">Setup</a> page to practice).</p></div>`; return; }
   if (!prel.length) {
-    const n = active.length, nO = active.filter(c => divOf(c) === 'outlaw').length;
+    const n = active.length, nO = active.filter(c => divOf(c) === 'outlaw').length, nS = n - nO;
     app.innerHTML = `<div class="card"><h2>Build the race schedule</h2>
-      <p><b>${n}</b> cars checked in${nO ? ` (${n - nO} Scout, ${nO} Outlaw)` : ''} · <b>${L}</b> lanes · <b>${Math.max(n, L)}</b> heats</p>
-      ${n < L ? '<p class="banner">Fewer cars than lanes, so some lanes will be empty each heat.</p>' : ''}
+      <p><b>${n}</b> cars checked in${nO ? ` (${nS} Scout, ${nO} Outlaw)` : ''} · <b>${L}</b> lanes · <b>${(nS && Math.max(nS, L)) + (nO && Math.max(nO, L))}</b> heats${nO ? ` (${nO && Math.max(nO, L)} of them Outlaw heats)` : ''}</p>
+      ${nS && nS < L ? '<p class="banner">Fewer Scout cars than lanes, so some lanes will be empty each heat.</p>' : ''}
       <p>Every car races <b>${L} times, once in every lane</b>, so no one gets stuck on a fast or slow lane. Cars are spread out so nobody races back-to-back, and they face as many different opponents as possible.
-      ${nO ? 'Outlaw cars race in the same heats as everyone else. They get their own standings and don’t qualify for the finals.' : ''}</p>
+      ${nO ? 'Outlaw cars race each other in their own Outlaw heats, spread through the night. Empty lanes in those heats get Scout cars as exhibition runs, just for fun; those runs don’t count for anyone. Outlaws don’t qualify for the finals.' : ''}</p>
       <p class="muted small">Check in everyone you can before building. Late arrivals can still be added later.</p>
       <button class="btn big primary" id="bBuild" ${active.length < 2 ? 'disabled' : ''}>Build schedule 🏁</button></div>`;
     $('#bBuild').onclick = async () => { S.heats = buildPrelims(); S.skipFinals = {}; selHeatId = null; await save(); viewRace(); };
@@ -791,14 +835,15 @@ function viewRace() {
   const places = mode === 'time' ? heatPlaces({ ...h, mode, results: res }) : res;
 
   let html = '';
-  const late = unscheduled();
+  const late = DIVS.flatMap(d => unscheduled(d));
   if (late.length && !phaseHeats('final').length) {
-    html += `<div class="banner"><b>${late.length} car${late.length > 1 ? 's' : ''} not in the schedule:</b> ${late.map(c => '#' + c.num + ' ' + bigName(c)).join(', ')}.<br>
+    html += `<div class="banner"><b>${late.length} car${late.length > 1 ? 's' : ''} not in the schedule:</b> ${late.map(c => '#' + c.num + ' ' + bigName(c) + (divOf(c) === 'outlaw' ? ' (Outlaw)' : '')).join(', ')}.<br>
       <button class="btn" data-late style="margin-top:8px">➕ Add heats for late cars</button>
-      <span class="muted small">Each late car gets one run per lane. Empty lanes are filled with “exhibition” cars whose runs don't count.</span>
+      <span class="muted small">Each late car gets one run per lane. Late Outlaw heats are spread through the racing that's left. Empty lanes are filled with “exhibition” cars whose runs don't count.</span>
       ${prel.some(x => x.done) ? '' : `<br><button class="btn" data-rebuild style="margin-top:8px">🔁 Rebuild whole schedule instead (nothing has raced yet)</button>`}</div>`;
   }
-  html += `<section class="card"><div class="heat-head">
+  const oh = hdiv(h) === 'outlaw';
+  html += `<section class="card ${oh ? 'outlawheat' : ''}">${oh ? '<div class="obanner">🤠 OUTLAW HEAT <span>Scout cars in this heat are exhibition runs, just for fun. They don’t count.</span></div>' : ''}<div class="heat-head">
       <button class="btn" id="bPrev" ${idx <= 0 ? 'disabled' : ''}>◀</button>
       <h2>${heatLabel(h)}</h2>
       ${h.phase === 'final' ? '<span class="pill gold">FINALS</span>' : ''}
@@ -817,7 +862,7 @@ function viewRace() {
       return `<div class="lane ${mode === 'place' ? 'tap' : ''} ${colorOf(c) ? 'colored' : ''}" style="${ccVars(c)}" data-lane="${i}">
         <div class="lh">Lane ${i + 1}</div>${pimg(cid)}
         ${p != null ? `<div class="badge ${p <= 3 ? 'p' + p : ''}">${res[i] === 'DNF' ? 'DNF' : ord(p)}</div>` : ''}
-        <div class="cn">#${c.num} ${bigName(c)}</div><div class="rn">${subLine(c, divOf(c) === 'outlaw' ? '<span class="pill outlaw">Outlaw</span>' : esc(c.den), h.exhib?.[i] && '<b>exhibition</b>')}</div>
+        <div class="cn">#${c.num} ${bigName(c)}</div><div class="rn">${subLine(c, divOf(c) === 'outlaw' ? '<span class="pill outlaw">Outlaw</span>' : esc(c.den), h.exhib?.[i] && '<span class="pill gold">Exhibition</span>')}</div>
         <div class="ctl">${ctl}</div></div>`;
     }).join('')}</div>
     <div class="heat-actions">
@@ -852,11 +897,11 @@ function viewRace() {
 
   html += `<section class="card"><h2>All heats</h2><div style="overflow-x:auto"><table><thead><tr><th>Heat</th>${[...Array(L)].map((_, i) => `<th>Lane ${i + 1}</th>`).join('')}<th></th></tr></thead><tbody>
     ${S.heats.map(x => { const pl = x.done ? heatPlaces(x) : [];
-      return `<tr class="click ${x.id === selHeatId ? 'sel' : ''}" data-h="${x.id}"><td><b>${x.phase === 'final' ? 'F' : ''}${phaseHeats(x.phase).indexOf(x) + 1}</b></td>
+      return `<tr class="click ${x.id === selHeatId ? 'sel' : ''} ${hdiv(x) === 'outlaw' ? 'orow' : ''}" data-h="${x.id}"><td><b>${hdiv(x) === 'outlaw' ? '🤠 O' : x.phase === 'final' ? 'F' : ''}${phaseHeats(x.phase, hdiv(x)).indexOf(x) + 1}</b></td>
       ${x.lanes.map((cid, i) => { const c = carById(cid); return `<td>${c ? `<span class="lc" title="${bigName(c)}" style="${c.withdrawn ? 'text-decoration:line-through' : ''}${x.exhib?.[i] ? ';font-style:italic' : ''}">#${c.num}${pl[i] ? `<sup> ${ord(pl[i])}</sup>` : ''}</span>` : '<span class="muted">—</span>'}</td>`; }).join('')}
       <td>${x.done ? '<span class="pill ok">✓</span>' : x === q[0] ? '<span class="pill live">now</span>' : x === q[1] ? '<span class="pill">on deck</span>' : ''}</td></tr>`; }).join('')}
     </tbody></table></div>
-    <p class="muted small">F = Finals · <i>italic</i> = exhibition run (doesn’t count)</p>
+    <p class="muted small">🤠 O = Outlaw heat · F = Finals · <i>italic</i> = exhibition run (doesn’t count)</p>
     <details style="margin-top:16px"><summary>Schedule tools</summary><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
       <button class="btn danger" data-rebuild>🔁 Rebuild schedule (erases ALL results)</button>
       ${phaseHeats('final').length ? '<button class="btn danger" data-nofinals>Cancel finals (erases finals results)</button>' : ''}
@@ -903,15 +948,29 @@ function viewRace() {
   $$('[data-skip]').forEach(b => b.onclick = async () => { S.skipFinals[b.dataset.skip] = true; await save(); viewRace(); });
   $$('[data-unskip]').forEach(b => b.onclick = async () => { delete S.skipFinals[b.dataset.unskip]; await save(); viewRace(); });
   $$('[data-late]').forEach(b => b.onclick = async () => {
-    const lateIds = unscheduled().map(c => c.id), sched = buildRotation(lateIds, L);
-    const fillers = shuffle(S.cars.filter(c => !c.withdrawn && !lateIds.includes(c.id))), used = new Map(fillers.map(c => [c.id, 0]));
+    // late Scouts: their own heats at the end of the prelims, empty lanes filled with exhibition Scouts
+    const lateS = unscheduled('scout').map(c => c.id), fillers = shuffle(S.cars.filter(c => !c.withdrawn && divOf(c) === 'scout' && !lateS.includes(c.id))), used = new Map(fillers.map(c => [c.id, 0]));
     let at = phaseHeats('prelim').length;
-    for (const lanes of sched) {
+    for (const lanes of lateS.length ? buildRotation(lateS, L) : []) {
       const ex = lanes.map(() => false);
       lanes.forEach((cid, i) => { if (cid) return;
         const pick = [...fillers].sort((a, b) => used.get(a.id) - used.get(b.id)).find(c => !lanes.includes(c.id));
         if (pick) { lanes[i] = pick.id; ex[i] = true; used.set(pick.id, used.get(pick.id) + 1); } });
       S.heats.splice(at++, 0, mkHeat('prelim', lanes, ex.some(Boolean) ? ex : null));
+    }
+    // late Outlaws: Outlaw heats spread evenly through the prelim heats that haven't run yet
+    const lateO = unscheduled('outlaw').map(c => c.id);
+    if (lateO.length) {
+      const add = buildRotation(lateO, L).map(l => mkHeat('prelim', l, null, 'outlaw'));
+      // other Outlaws fill empty lanes first (exhibition), so a late Outlaw has real Outlaw competition
+      const others = shuffle(S.cars.filter(c => !c.withdrawn && divOf(c) === 'outlaw' && !lateO.includes(c.id)).map(c => c.id)), usedO = new Map(others.map(id => [id, 0]));
+      add.forEach(h => { const ex = h.lanes.map(() => false);
+        h.lanes.forEach((cid, i) => { if (cid) return; const pick = [...others].sort((a, b) => usedO.get(a) - usedO.get(b)).find(id => !h.lanes.includes(id));
+          if (pick) { h.lanes[i] = pick; ex[i] = true; usedO.set(pick, usedO.get(pick) + 1); } });
+        h.exhib = ex.some(Boolean) ? ex : null; });
+      const open = S.heats.filter(x => x.phase === 'prelim' && !x.done);
+      add.forEach((o, k) => { const before = open[Math.round((k + 1) * open.length / (add.length + 1))]; const i = before ? S.heats.indexOf(before) : phaseHeats('prelim').length; S.heats.splice(i, 0, o); });
+      fillOutlawLanes(S.heats);
     }
     selHeatId = null; await save(); viewRace();
   });
@@ -934,10 +993,10 @@ function viewStandings() {
   tabs.push(['den', 'By den']);
   if (!tabs.some(t => t[0] === stTab)) stTab = tabs[0][0];
   const table = (rows, showRank = true) => rows.length ? `<div style="overflow-x:auto"><table><thead><tr><th>#</th><th></th><th>Racer</th><th>Car</th><th>Den</th><th>Runs</th>
-     ${timeMode ? '<th>Avg time</th><th>Best</th>' : rows[0].byBeat ? '<th>Scouts beaten</th><th>Win rate</th>' : '<th>Points</th><th>Avg place</th><th>1st places</th>'}</tr></thead><tbody>
+     ${timeMode ? '<th>Avg time</th><th>Best</th>' : '<th>Points</th><th>Avg per heat</th><th>1st places</th>'}</tr></thead><tbody>
      ${rows.map((r, i) => `<tr><td class="rank">${showRank ? r.rank : i + 1}</td><td>${pimg(r.car.id, 'thumb')}</td><td><b>#${r.car.num} ${bigName(r.car)}</b>${r.car.withdrawn ? ' <span class="pill">withdrawn</span>' : ''}</td>
       <td>${esc(r.car.name)}</td><td>${esc(r.car.den)}</td><td>${r.runs}</td>
-      ${timeMode ? `<td>${r.avgTime?.toFixed(3) ?? ''}</td><td>${r.best?.toFixed(3) ?? '—'}</td>` : r.byBeat ? `<td><b>${r.beat}</b> of ${r.faced}</td><td>${Math.round(r.pct * 100)}%</td>` : `<td><b>${r.pts}</b></td><td>${r.avgPts.toFixed(2)}</td><td>${r.firsts}</td>`}</tr>`).join('')}
+      ${timeMode ? `<td>${r.avgTime?.toFixed(3) ?? ''}</td><td>${r.best?.toFixed(3) ?? '—'}</td>` : `<td><b>${r.pts}</b></td><td>${r.avgPts.toFixed(2)}</td><td>${r.firsts}</td>`}</tr>`).join('')}
      </tbody></table></div>` : '<p class="muted">No results yet.</p>';
   let body = '';
   if (stTab === 'den') {
@@ -948,12 +1007,12 @@ function viewStandings() {
   app.innerHTML = `<section class="card"><div class="tabs">
     ${tabs.map(([k, l]) => `<button class="btn ${stTab === k ? 'primary' : ''}" data-t="${k}">${l}</button>`).join('')}
     <span style="flex:1"></span><button class="btn" id="bCsv">⬇ Download CSV</button></div>
-    <p class="muted small">${timeMode ? 'Ranked by average time (fastest first).' : multiDiv() && stTab !== 'final:scout' && stTab !== 'prelim:outlaw' ? 'Scouts are ranked by how many of the Scouts they raced against they beat, so finishing behind an Outlaw never counts against them.' : 'Ranked by points: 1st place = 1 point, 2nd = 2, and so on. Lowest total wins. Ties are broken by number of 1st-place finishes.'}</p>
+    <p class="muted small">${timeMode ? 'Ranked by average time (fastest first).' : `Points for each heat: ${[...Array(S.settings.lanes)].map((_, i) => `${ord(i + 1)} = ${S.settings.lanes - i}`).join(', ')}. Highest total wins. Ties are broken by number of 1st-place finishes.${multiDiv() ? ' Scout runs in Outlaw heats are exhibition only and don’t count.' : ''}`}</p>
     ${body}</section>`;
   $$('[data-t]').forEach(b => b.onclick = () => { stTab = b.dataset.t; viewStandings(); });
   $('#bCsv').onclick = () => {
-    const rows = [['Division', 'Phase', 'Rank', 'Car #', 'Car name', 'Racer', 'Den', 'Runs', 'Points', 'Avg place', 'Firsts', 'Same-division cars beaten', 'Same-division cars raced', 'Avg time', 'Best time']];
-    for (const d of DIVS) for (const p of ['prelim', 'final']) standings(p, d).forEach(r => rows.push([DIVNAME[d], p, r.rank, r.car.num, r.car.name, r.car.racer, r.car.den, r.runs, r.pts, r.avgPts.toFixed(2), r.firsts, r.beat, r.faced, r.avgTime?.toFixed(3) ?? '', r.best?.toFixed(3) ?? '']));
+    const rows = [['Division', 'Phase', 'Rank', 'Car #', 'Car name', 'Racer', 'Den', 'Runs', 'Points', 'Avg points per heat', 'Firsts', 'Avg time', 'Best time']];
+    for (const d of DIVS) for (const p of ['prelim', 'final']) standings(p, d).forEach(r => rows.push([DIVNAME[d], p, r.rank, r.car.num, r.car.name, r.car.racer, r.car.den, r.runs, r.pts, r.avgPts.toFixed(2), r.firsts, r.avgTime?.toFixed(3) ?? '', r.best?.toFixed(3) ?? '']));
     download('derby-standings.csv', rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n'), 'text/csv');
   };
 }
@@ -972,9 +1031,9 @@ function viewDisplay() {
     let body;
     const laneCard = (h, i) => { const c = carById(h.lanes[i]);
       if (!c || c.withdrawn) return `<div class="dlane empty"><div class="lh">LANE ${i + 1}</div>empty</div>`;
-      return `<div class="dlane" style="${ccVars(c)}"><div class="lh">LANE ${i + 1}</div><div class="imgw">${photos.get(c.id) ? `<img src="${photos.get(c.id)}" alt="">` : '🏎️'}</div>
+      return `<div class="dlane ${isExhib(h, i) ? 'exh' : ''}" style="${ccVars(c)}"><div class="lh">LANE ${i + 1}</div>${isExhib(h, i) ? '<div class="exhtag">Exhibition · just for fun</div>' : ''}<div class="imgw">${photos.get(c.id) ? `<img src="${photos.get(c.id)}" alt="">` : '🏎️'}</div>
         <div><div class="cn">#${c.num} ${bigName(c)}</div><div class="rn">${subLine(c, esc(c.den))}</div></div></div>`; };
-    const board = (phase, d, n) => standings(phase, d).slice(0, n).map(r => `<div class="lb" style="${ccVars(r.car)}"><div class="rk">${r.rank}</div>${dimg(r.car.id)}<div class="nm"><b>#${r.car.num} ${bigName(r.car)}</b><i>${subLine(r.car)}</i></div><div class="sc">${r.byBeat ? `${r.beat} of ${r.faced}<small>Scouts beaten</small>` : `${scoreText(r)}<small>${r.runs} run${r.runs === 1 ? '' : 's'}</small>`}</div></div>`).join('') || '<p style="color:var(--dmuted);font-size:2.4vh;font-weight:700">Results will show up here after the first heat.</p>';
+    const board = (phase, d, n) => standings(phase, d).slice(0, n).map(r => `<div class="lb" style="${ccVars(r.car)}"><div class="rk">${r.rank}</div>${dimg(r.car.id)}<div class="nm"><b>#${r.car.num} ${bigName(r.car)}</b><i>${subLine(r.car)}</i></div><div class="sc">${scoreText(r)}<small>${r.runs} run${r.runs === 1 ? '' : 's'}</small></div></div>`).join('') || '<p style="color:var(--dmuted);font-size:2.4vh;font-weight:700">Results will show up here after the first heat.</p>';
     if (!prel.length) {
       const cars = S.cars.filter(c => !c.withdrawn).sort((a, b) => a.num - b.num);
       const wall = `<div class="dsec" style="flex:1;min-height:0;display:flex;flex-direction:column"><h3><b>${cars.length}</b> racers checked in</h3>
@@ -990,12 +1049,13 @@ function viewDisplay() {
       body = `<div class="dbody"><div class="center"><h2>Prelims complete!</h2><p>Finals are coming up next…</p></div>
         <div class="dside"><h3>${multi ? 'Top Scouts' : 'Top racers'}</h3>${board('prelim', 'scout', 8)}</div></div>`;
     } else {
-      const [now, deck, hole] = q, fin = now.phase === 'final';
+      const [now, deck, hole] = q, fin = now.phase === 'final', oNow = hdiv(now) === 'outlaw';
+      const otag = h => hdiv(h) === 'outlaw' ? '<span class="otag">🤠 Outlaw</span>' : '';
       body = `<div class="dbody"><div class="dmain">
-        <div class="dsec dnow"><h3>${now.phase === 'final' ? '🏆 ' : ''}Now racing · <b>${heatLabel(now)}</b></h3><div class="dlanes" style="--n:${now.lanes.length}">${now.lanes.map((_, i) => laneCard(now, i)).join('')}</div></div>
-        ${deck ? `<div class="dsec ddeck"><h3>On deck · <b>${heatLabel(deck)}</b></h3><div class="dlanes" style="--n:${deck.lanes.length}">${deck.lanes.map((_, i) => laneCard(deck, i)).join('')}</div></div>` : ''}
-        ${hole ? `<div class="dsec dhole"><h3 style="display:inline;margin-right:1vw">In the hole · <b>${heatLabel(hole)}</b></h3>${hole.lanes.map((cid, i) => { const c = carById(cid); return c && !c.withdrawn ? `<span style="${ccVars(c)}">L${i + 1}: #${c.num} ${bigName(c)}</span>` : ''; }).join('')}</div>` : ''}
-        </div><div class="dside"><h3>${fin ? 'Finals' : multi ? 'Scouts' : 'Leaderboard'}</h3>${board(now.phase, 'scout', multi && !fin ? 5 : 8)}${multi && !fin ? `<h3 style="margin-top:2vh">Outlaw</h3>${board('prelim', 'outlaw', 3)}` : ''}</div></div>`;
+        <div class="dsec dnow ${oNow ? 'onow' : ''}">${oNow ? `<h3 class="oban">🤠 OUTLAW HEAT <b>${heatLabel(now).replace('Outlaw ', '')}</b><span>Scout cars race for fun and don’t count</span></h3>` : `<h3>${fin ? '🏆 ' : ''}Now racing · <b>${heatLabel(now)}</b></h3>`}<div class="dlanes" style="--n:${now.lanes.length}">${now.lanes.map((_, i) => laneCard(now, i)).join('')}</div></div>
+        ${deck ? `<div class="dsec ddeck"><h3>On deck · <b>${heatLabel(deck)}</b> ${otag(deck)}</h3><div class="dlanes" style="--n:${deck.lanes.length}">${deck.lanes.map((_, i) => laneCard(deck, i)).join('')}</div></div>` : ''}
+        ${hole ? `<div class="dsec dhole"><h3 style="display:inline;margin-right:1vw">In the hole · <b>${heatLabel(hole)}</b> ${otag(hole)}</h3>${hole.lanes.map((cid, i) => { const c = carById(cid); return c && !c.withdrawn ? `<span style="${ccVars(c)}">L${i + 1}: #${c.num} ${bigName(c)}</span>` : ''; }).join('')}</div>` : ''}
+        </div><div class="dside">${oNow ? `<h3>🤠 Outlaw</h3>${board('prelim', 'outlaw', 8)}` : `<h3>${fin ? 'Finals' : multi ? 'Scouts' : 'Leaderboard'}</h3>${board(now.phase, 'scout', multi && !fin ? 5 : 8)}${multi && !fin ? `<h3 style="margin-top:2vh">🤠 Outlaw</h3>${board('prelim', 'outlaw', 3)}` : ''}`}</div></div>`;
     }
     app.innerHTML = `<div class="disp"><div class="dh"><div class="ck"></div><h1>${esc(S.settings.packName)} Pinewood Derby</h1><div class="st">${st}</div></div>${body}</div>
       <button class="btn fsbtn" id="bFs">⛶ Full screen</button>`;
@@ -1009,13 +1069,15 @@ function viewDisplay() {
 }
 function flashResult(heatId) {
   const h = S.heats.find(x => x.id === heatId); if (!h || !h.done) return;
-  const pl = heatPlaces(h);
-  const items = h.lanes.map((cid, i) => ({ c: carById(cid), p: pl[i], i, t: h.results?.[i] })).filter(x => x.c && x.p != null).sort((a, b) => a.p - b.p);
+  const pl = heatPlaces(h), pts = heatPoints(h), n = h.lanes.length, oh = hdiv(h) === 'outlaw';
+  const items = h.lanes.map((cid, i) => ({ c: carById(cid), p: pl[i], i, t: h.results?.[i], pts: pts[i] })).filter(x => x.c && x.p != null).sort((a, b) => a.p - b.p);
   if (!items.length) return;
   $('.flash')?.remove(); clearTimeout(flashTimer);
-  const el = document.createElement('div'); el.className = 'flash';
-  el.innerHTML = `<h2>${heatLabel(h)} results</h2><div class="fl">${items.map(x => `<div class="fc w${x.p}" style="${ccVars(x.c)}"><div class="fp">${x.t === 'DNF' ? 'DNF' : ord(x.p)}</div>${dimg(x.c.id)}
-    <div class="cn">#${x.c.num} ${bigName(x.c)}</div><div class="rn">${subLine(x.c, `Lane ${x.i + 1}`, h.mode === 'time' && x.t !== 'DNF' && x.t.toFixed(3) + 's')}</div></div>`).join('')}</div>`;
+  const el = document.createElement('div'); el.className = 'flash' + (oh ? ' oflash' : '');
+  el.innerHTML = `<h2>${oh ? '🤠 ' : ''}${heatLabel(h)} results</h2><div class="fl">${items.map(x => { const place = x.pts != null ? n + 1 - x.pts : null;
+    return `<div class="fc w${place || 0} ${x.pts == null ? 'fx' : ''}" style="${ccVars(x.c)}"><div class="fp">${x.t === 'DNF' ? 'DNF' : place ? ord(place) : 'For fun'}</div>${dimg(x.c.id)}
+    <div class="cn">#${x.c.num} ${bigName(x.c)}</div><div class="rn">${subLine(x.c, `Lane ${x.i + 1}`, h.mode === 'time' && x.t !== 'DNF' && x.t.toFixed(3) + 's')}</div>
+    <div class="fpts">${x.pts != null ? `+${x.pts} pt${x.pts === 1 ? '' : 's'}` : 'Exhibition'}</div></div>`; }).join('')}</div>`;
   document.body.appendChild(el);
   flashTimer = setTimeout(() => el.remove(), 7000);
 }
@@ -1032,7 +1094,7 @@ function viewSetup() {
     </div>
     <div class="row">
       <div><label>Scoring</label><select id="sScore" ${anyDone ? 'disabled' : ''}>
-        <option value="place" ${st.scoring === 'place' ? 'selected' : ''}>Finish place (no timer): lowest points wins</option>
+        <option value="place" ${st.scoring === 'place' ? 'selected' : ''}>Finish place (no timer): most points wins</option>
         <option value="time" ${st.scoring === 'time' ? 'selected' : ''}>Times from a timer: fastest average wins</option></select>
         ${anyDone ? '<div class="muted small">Locked once results are in.</div>' : ''}</div>
       <div><label>Finalists</label><input id="sFin" type="number" min="2" value="${st.finalists}"></div>
@@ -1040,7 +1102,7 @@ function viewSetup() {
     <div class="row"><div><label>Big Screen look</label><select id="sTheme">
       <option value="light" ${st.screenTheme !== 'dark' ? 'selected' : ''}>Light, high contrast (best for a bright room)</option>
       <option value="dark" ${st.screenTheme === 'dark' ? 'selected' : ''}>Dark (best for a dark room)</option></select></div><div></div></div>
-    <p class="muted small"><b>Outlaw</b> cars race in the same heats as everyone else, but have their own standings and don’t qualify for the finals.</p>
+    <p class="muted small"><b>Outlaw</b> cars race each other in Outlaw heats spread through the night, with Scout cars filling empty lanes just for fun. They have their own standings and don’t qualify for the finals.</p>
   </section>
   <section class="card"><h2>📱 Phone check-in</h2>
     <label style="display:flex;gap:10px;align-items:center;font-weight:600"><input type="checkbox" id="sPhone" ${st.phoneCheckin ? 'checked' : ''} style="width:22px;height:22px"> Let families check in from their own phones</label>
