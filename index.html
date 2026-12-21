@@ -1110,7 +1110,7 @@ function viewDisplay() {
       body = `<div class="dbody"><div class="dmain">
         <div class="dsec dnow ${oNow ? 'onow' : ''}">${oNow ? `<h3 class="oban">🤠 OUTLAW HEAT <b>${heatLabel(now).replace('Outlaw ', '')}</b><span>Scout cars race for fun and don’t count</span></h3>` : `<h3>${fin ? '🏆 ' : ''}Now racing · <b>${heatLabel(now)}</b></h3>`}<div class="dlanes" style="--n:${now.lanes.length}">${now.lanes.map((_, i) => laneCard(now, i)).join('')}</div></div>
         ${deck ? `<div class="dsec ddeck"><h3>On deck · <b>${heatLabel(deck)}</b> ${otag(deck)}</h3><div class="dlanes" style="--n:${deck.lanes.length}">${deck.lanes.map((_, i) => laneCard(deck, i, true)).join('')}</div></div>` : ''}
-        </div><div class="dside">${oNow ? `<h3>🤠 Outlaw</h3>${board('prelim', 'outlaw', 20)}` : `<h3>${fin ? 'Finals' : multi ? 'Scouts' : 'Leaderboard'}</h3>${board(now.phase, 'scout', 20)}${multi && !fin ? `<h3 style="margin-top:1.4vh">🤠 Outlaw</h3>${board('prelim', 'outlaw', 3)}` : ''}`}${last ? lastSide(last) : ''}</div></div>`;
+        </div><div class="dside"><h3>${fin ? 'Finals' : multi ? 'Scouts' : 'Leaderboard'}</h3>${board(now.phase, 'scout', 20)}${multi && !fin ? `<h3 style="margin-top:1.4vh">🤠 Outlaw</h3>${board('prelim', 'outlaw', 3)}` : ''}${last ? lastSide(last) : ''}</div></div>`;
     }
     app.innerHTML = `<div class="disp"><div class="dh"><div class="ck"></div><h1>${esc(S.settings.packName)} Pinewood Derby</h1><div class="st">${st}</div></div>${body}</div>
       <button class="btn fsbtn" id="bFs">⛶ Full screen</button>`;
