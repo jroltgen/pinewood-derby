@@ -133,8 +133,8 @@ body.route-display main{max-width:none;padding:0}
 .prog i{display:block;height:100%;background:var(--gold2)}
 .prog.full{height:.8rem}
 /* a car: frame in the Scout's color, whole 4:3 photo, dark text on white. Cars running just for fun get a white frame */
-.dlanes{display:grid;grid-template-columns:repeat(var(--n),minmax(0,46rem));justify-content:center;gap:min(1.8rem,7.2rem / var(--n));min-height:0}
-.dnow{flex:1}
+.dlanes{display:grid;grid-template-columns:repeat(var(--n),minmax(0,40rem));justify-content:center;gap:min(1.8rem,7.2rem / var(--n));min-height:0}
+.dnow{flex:1;align-items:start}
 .car{--f:var(--cb,#93a4bf);container-type:inline-size;position:relative;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;border-radius:1.8rem;border:min(1rem,4rem / var(--n,4)) solid var(--f);background:#fff;color:var(--ink2)}
 .car.fun{--f:#fff}
 .car .bar{flex:none;display:flex;align-items:center;justify-content:space-between;background:var(--f);padding:0 .4rem min(.8rem,2.4cqw) .2rem}
@@ -143,17 +143,14 @@ body.route-display main{max-width:none;padding:0}
 .car .bar .no{font-size:min(3.2rem,9.8cqw)}
 .pic{flex:none;width:100%;aspect-ratio:4/3;background:#d9dee3}
 .pic img,.pic .noimg{width:100%;height:100%;object-fit:cover;display:flex;align-items:center;justify-content:center;font-size:8rem}
-.car .txt{flex:1;min-height:0;display:flex;flex-direction:column;padding:min(1.6rem,4.9cqw) min(1.4rem,4.3cqw)}
+.car .txt{padding:min(1rem,3cqw) min(1.4rem,4.3cqw) min(1.2rem,3.6cqw)}
 .nm{font-weight:800}.cr{font-weight:600}
-.car .nm,.car .cr{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;flex:none}
-.car .nm{font-size:clamp(2.4rem,19.5cqw,6.4rem);line-height:1.03}
-.car .cr{font-size:clamp(2rem,14cqw,4.6rem);line-height:1.1;margin-top:.4rem}
-.car .den{margin-top:auto;padding-top:.6rem;font-size:clamp(1.8rem,11.6cqw,3.8rem);font-weight:600}
-.car .den b{display:inline-block;border:.3rem solid #111827;border-radius:1.2rem;font-weight:800;font-size:.84em;padding:.4rem 1.1rem .6rem;white-space:nowrap}
+.car .nm{font-size:clamp(2.2rem,15.6cqw,5.4rem)}
+.car .cr{font-size:clamp(1.8rem,10.8cqw,3.7rem);min-height:1.12em}
+.car .den{display:flex;align-items:center;height:1.5em;margin-top:.3rem;font-size:clamp(1.7rem,9cqw,3.1rem);font-weight:600;white-space:nowrap}
+.car .den b{display:inline-block;border:.3rem solid #111827;border-radius:1.2rem;font-weight:800;font-size:.86em;padding:.1rem 1.1rem .3rem}
 .car.none{border:.4rem dashed rgba(255,255,255,.45);background:none;color:#fff;align-items:center;justify-content:center;gap:1rem;font-size:3.4rem;font-weight:700;text-align:center}
-.car .live{position:absolute;z-index:2;left:min(1rem,3cqw);top:min(7.8rem,24cqw);background:#fff;color:var(--ink2);border:.4rem solid var(--ink2);border-radius:1.4rem;padding:.4rem 1.2rem .8rem;font-size:min(6.4rem,19cqw);font-weight:900;animation:pop .25s}
-.car .live.first,.plab.first{background:var(--gold2);color:var(--ink2)}
-@keyframes pop{from{transform:scale(1.4)}}
+.plab.first{background:var(--gold2);color:var(--ink2)}
 .ddeck{flex:none}
 .ddeck h3{display:flex;align-items:center;gap:1.6rem;font-size:3.8rem;font-weight:800;margin-bottom:1.2rem!important}
 .ddeck h3 b{background:#fff;color:var(--obg);border-radius:1.2rem;font-size:3.2rem;padding:.5rem 1.4rem .7rem}
@@ -164,19 +161,14 @@ body.route-display main{max-width:none;padding:0}
 .dk.none{border:.3rem dashed rgba(255,255,255,.45);background:none}
 .many .dk .pic{display:none}
 .fit{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.12}
-/* narrower screens (4:3, 5:4) are taller than the design, so let the names breathe instead of stretching the cards */
-@media (max-aspect-ratio:3/2){.dnow{flex:0 1 auto}.dnow .car .txt{min-height:24rem}}
-/* heat results: same-size cards in lane order; height shows the place */
-.res{--step:min(9.8rem,52rem / max(1,var(--n) - 1));align-items:start}
-.res>div{min-width:0;container-type:inline-size;padding-top:calc((var(--p) - 1) * var(--step))}
-.plab{display:flex;align-items:center;justify-content:space-between;box-sizing:border-box;height:8.8rem;margin-bottom:.8rem;padding:0 min(1.6rem,4.6cqw) .3rem;border-radius:1.8rem;background:#fff;color:var(--tc);font-weight:900;font-size:min(7.8rem,22.6cqw);white-space:nowrap}
+/* one lane of the race: the car, and above it the place it finished in. The higher the card, the better the place (see layoutRace) */
+.slot{min-width:0;container-type:inline-size;transform:translateY(var(--y,0px))}
+.plab{display:flex;align-items:center;justify-content:space-between;box-sizing:border-box;height:8.4rem;margin-bottom:.8rem;padding:0 min(1.6rem,4.6cqw) .3rem;border-radius:1.8rem;background:#fff;color:var(--tc);font-weight:900;font-size:min(7.4rem,22cqw);white-space:nowrap}
+.plab.off{visibility:hidden}
 .plab div{font-size:min(5.4rem,15.6cqw);font-weight:800;text-align:right}
 .plab .sm{font-size:min(3.6rem,10.4cqw)}
 .plab small{display:block;font-size:min(2.8rem,8.1cqw)}
-.res .car .ln{font-size:min(3.2rem,9.6cqw);padding-bottom:.5rem}.res .car .bar .no{font-size:min(2.6rem,8cqw)}
-.res .car .txt{flex:none;padding:1rem min(1.4rem,4.3cqw)}
-.res .car .nm,.res .car .cr{display:block;-webkit-line-clamp:none;overflow-wrap:normal}
-.res .car .nm{font-size:clamp(2.2rem,14.5cqw,4.7rem)}.res .car .cr{font-size:clamp(1.8rem,10.2cqw,3.3rem);min-height:1.1em}
+.ghosts{position:absolute;pointer-events:none}.ghosts .slot{position:fixed;transform:none}
 /* sidebar */
 .dside{display:flex;flex-direction:column;justify-content:space-between;gap:1.6rem;min-height:0;overflow:hidden;color:#111827}
 .pan{flex:none;background:#fff;border-radius:1.8rem;padding:1.2rem 1.8rem .6rem}
@@ -184,18 +176,18 @@ body.route-display main{max-width:none;padding:0}
 .pan.o h3{color:var(--obg)}
 .pan p{font-size:3rem;font-weight:700;line-height:1.15;padding-bottom:1rem}
 .lb{display:flex;align-items:center;gap:.9rem;height:4.9rem;border-top:.2rem solid #d3d9e2;font-size:3.4rem;font-weight:800;background:#fff}
-.two .lb{height:7rem}
 .lb .rk{width:3.8rem;text-align:center;white-space:nowrap}
 .lb .rk.s{font-size:2.2rem}
 .lb .no{font-size:2.3rem;width:4.4rem;height:4.4rem;border:.6rem solid var(--cb,#93a4bf)}
 .lb .who{flex:1;min-width:0}.lb .cr{font-size:2.6rem}
 .lb .sc{white-space:nowrap;text-align:right}.lb .sc.t{font-size:2.8rem}
-.lb .sc small{font-size:2.2rem;font-weight:700}.two .lb .sc small{display:block}
-.pan:not(.two) .lb .sc{display:flex;flex-direction:row-reverse;align-items:baseline;gap:.9rem}
+.lb .sc small{font-size:2.2rem;font-weight:700}
+.lb .sc:not(.t){display:flex;flex-direction:row-reverse;align-items:baseline;gap:.9rem}
 .lb.climb{animation:climb 3s ease-out}
 @keyframes climb{0%,35%{background:#ffe9a3}100%{background:#fff}}
 .mv{margin-left:.6rem;color:#0b7a3b;font-weight:900;font-size:.8em;animation:mv 3.5s forwards}
 @keyframes mv{0%{transform:translateY(.8rem);opacity:0}12%,75%{transform:none;opacity:1}100%{opacity:0}}
+.lb.new{animation:fin .6s}
 .lb .sc.bump{animation:bump .7s .5s}
 @keyframes bump{45%{transform:scale(1.4)}}
 /* check-in: 15 cars at a time, turning the page every few seconds */
@@ -770,7 +762,11 @@ async function onBroadcast(m) {
   else if (m.type === 'photo') { const p = await DB.get('photos', m.id); p ? photos.set(m.id, p) : photos.delete(m.id); refresh(); }
   else if (m.type === 'all') { await load(); photos = await DB.all('photos'); refresh(); syncHost(); }
   else if (m.type === 'result' && route === 'display') flashResult(m.heatId);
-  else if (m.type === 'live' && route === 'display') { liveRes = { [m.heatId]: m.res }; if (!flashId) view?.refresh?.(); } // a redraw would cut the leaderboard animation short
+  else if (m.type === 'live' && route === 'display') {
+    liveRes = { [m.heatId]: m.res };
+    if (flashId && m.heatId !== flashId && m.res.some(x => x != null)) endFlash(); // the next heat is already finishing, so stop waiting
+    else if (!flashId) view?.refresh?.();
+  }
   else if (m.type === 'fbhost' && !hostLock) setHostStatus(m.status, false);
   else if (m.type === 'fbhostping' && hostLock) bc.postMessage({ type: 'fbhost', status: hostStatus });
 }
@@ -1154,7 +1150,7 @@ function viewRace() {
   };
   $$('.lane.tap').forEach(el => el.onclick = e => { if (e.target.closest('select,button,input')) return; assignNext(+el.dataset.lane); });
   $$('[data-p]').forEach(el => el.onchange = () => { res[+el.dataset.p] = el.value ? +el.value : null; rerender(); });
-  $$('[data-t]').forEach(el => el.oninput = () => { const v = parseFloat(el.value); res[+el.dataset.t] = isNaN(v) ? null : v; sendLive(); });
+  $$('[data-t]').forEach(el => el.oninput = () => { const v = parseFloat(el.value); res[+el.dataset.t] = isNaN(v) ? null : v; }); // the Big Screen hears about it once the whole time is typed
   $$('[data-t]').forEach(el => el.onchange = rerender);
   $$('[data-dnf]').forEach(el => el.onclick = () => { const i = +el.dataset.dnf; res[i] = res[i] === 'DNF' ? null : 'DNF'; rerender(); });
   $('#bClear').onclick = () => { pending[h.id] = h.lanes.map(() => null); rerender(); };
@@ -1281,7 +1277,7 @@ function lastSide(h) {
   const pl = heatPlaces(h), pts = heatPoints(h);
   const items = h.lanes.map((cid, i) => ({ c: carById(cid), p: pl[i], i })).filter(x => x.c && x.p != null).sort((a, b) => a.p - b.p);
   return `<div class="pan ${outlawHeat(h) ? 'o' : ''}"><h3>Last ${outlawHeat(h) ? 'heat: Outlaw' : 'heat'}</h3>${items.map(({ c, p, i }) => { const t = h.results[i], dnf = t === 'DNF';
-    return `<div class="lb" style="${ccVars(c)}"><div class="rk ${dnf ? 's' : ''}">${dnf ? 'DNF' : p}</div>${numDot(c)}<div class="who"><div class="nm fit">${bigName(c)}</div></div>${
+    return `<div class="lb" data-last="${h.id}" style="${ccVars(c)}"><div class="rk ${dnf ? 's' : ''}">${dnf ? 'DNF' : p}</div>${numDot(c)}<div class="who"><div class="nm fit">${bigName(c)}</div></div>${
       pts[i] == null ? '<div class="sc t">Fun</div>' : h.mode === 'time' ? `<div class="sc t">${dnf ? '' : t.toFixed(3)}</div>` : `<div class="sc">+${pts[i]}</div>`}</div>`; }).join('')}</div>`;
 }
 // for parents: what to expect. i = { lanes, scoring, finalists }, or null to say it in general terms
@@ -1297,40 +1293,42 @@ function raceInfoHtml(i) {
   </ul></details>`;
 }
 const lastHeat = () => S.heats.reduce((a, h) => h.done && (!a || (h.doneAt || 0) >= (a.doneAt || 0)) ? h : a, null);
-// one car in the heat that's racing now, or in its results
-function carCard(h, i, isResult) {
-  const c = carById(h.lanes[i]);
-  if (!c || (c.withdrawn && !isResult)) return isResult ? '' : `<div class="car none"><div>Lane ${i + 1}</div><div>Empty</div></div>`;
-  const fun = isExhib(h, i), lr = liveRes[h.id];
-  const live = !isResult && lr ? shownPlace({ results: lr }, i, S.settings.scoring === 'time' ? heatPlaces({ ...h, mode: 'time', results: lr }) : lr) : '';
-  return `<div class="car ${fun ? 'fun' : ''}" style="${ccVars(c)}"><div class="bar"><div class="ln">Lane ${i + 1}</div>${numDot(c)}</div>${live ? `<div class="live ${live === '1st' ? 'first' : ''}">${live}</div>` : ''}${picBox(c)}
-    <div class="txt">${isResult ? carNames(c) : `<div class="nm">${bigName(c)}</div><div class="cr">${subLine(c)}</div><div class="den">${fun ? '<b>Just for fun</b>' : esc(c.den)}</div>`}</div></div>`;
-}
-function resultCols(h) {
-  const pl = heatPlaces(h), pts = heatPoints(h), n = h.lanes.length;
-  return `<div class="dlanes res" style="--n:${n}">${h.lanes.map((cid, i) => {
-    if (!carById(cid) || pl[i] == null) return '<div></div>';
-    const t = h.results[i], own = pts[i] == null ? null : n + 1 - pts[i];
+// the heat on screen: every car in its lane, with its place above it as soon as that's entered, and its points once saved
+function raceCols(h) {
+  const n = h.lanes.length, lr = liveRes[h.id], time = (h.done ? h.mode : S.settings.scoring) === 'time';
+  const shown = h.done ? h : { ...h, mode: time ? 'time' : 'place', results: lr || h.lanes.map(() => null) };
+  const pl = h.done || time ? heatPlaces(shown) : shown.results, pts = h.done ? heatPoints(h) : [];
+  return `<div class="dlanes dnow" style="--n:${n}">${h.lanes.map((cid, i) => {
+    const c = carById(cid), key = `data-key="${h.id}:${i}"`;
+    if (!c || (c.withdrawn && !h.done)) return `<div class="slot" ${key}><div class="plab off"></div><div class="car none"><div>Lane ${i + 1}</div><div>Empty</div></div></div>`;
+    const t = shown.results[i], place = shownPlace(shown, i, pl), fun = isExhib(h, i), own = pts[i] == null ? null : n + 1 - pts[i];
     // an Outlaw's points come from its place among the Outlaws, so say which place that was when Scouts finished ahead
     const note = own && own !== pl[i] && t !== 'DNF' ? `<small>${ord(own)}${outlawHeat(h) ? ' Outlaw' : ' counted'}</small>` : '';
-    const got = pts[i] == null ? '<div class="sm">Just for fun</div>' : h.mode === 'time' ? `<div class="sm">${t === 'DNF' ? '' : t.toFixed(3) + 's'}${note}</div>` : `<div ${note ? 'class="sm"' : ''}>+${pts[i]}${note}</div>`;
-    return `<div style="--p:${pl[i]}"><div class="plab ${pl[i] === 1 && t !== 'DNF' ? 'first' : ''}">${shownPlace(h, i, pl)}${got}</div>${carCard(h, i, true)}</div>`; }).join('')}</div>`;
+    const got = !h.done || pts[i] == null ? '' : time ? `<div class="sm">${t === 'DNF' ? '' : t.toFixed(3) + 's'}${note}</div>` : `<div ${note ? 'class="sm"' : ''}>+${pts[i]}${note}</div>`;
+    return `<div class="slot" ${key} ${place ? `data-p="${pl[i] ?? n}"` : ''}><div class="plab ${place ? '' : 'off'} ${place === '1st' ? 'first' : ''}">${place}${got}</div>
+      <div class="car ${fun ? 'fun' : ''}" style="${ccVars(c)}"><div class="bar"><div class="ln">Lane ${i + 1}</div>${numDot(c)}</div>${picBox(c)}
+      <div class="txt">${carNames(c)}<div class="den">${fun ? '<b>Just for fun</b>' : esc(c.den)}</div></div></div></div>`; }).join('')}</div>`;
 }
-function boardPanel(title, phase, d, n, two) {
+function deckHtml(deck, out) {
+  const other = outlawHeat(deck) === out ? '' : out ? '<b style="color:var(--ink2)">Scout heat</b>' : '<b>Outlaw heat</b>';
+  return `<div class="ddeck ${deck.lanes.length > 5 ? 'many' : ''}"><h3>On deck: ${screenLabel(deck).replace(/^Outlaw (heat )/, 'Heat ')}${other}</h3>
+    <div class="dlanes" style="--n:${deck.lanes.length}">${deck.lanes.map((cid, i) => { const c = carById(cid), key = `data-key="${deck.id}:${i}"`; return !c || c.withdrawn ? `<div class="dk none" ${key}></div>` : `<div class="dk ${isExhib(deck, i) ? 'fun' : ''}" ${key} style="${ccVars(c)}">${picBox(c)}<div>${carNames(c)}</div></div>`; }).join('')}</div></div>`;
+}
+function boardPanel(title, phase, d, n) {
   const rows = standings(phase, d), uneven = rows.some(r => r.runs !== rows[0].runs), time = S.settings.scoring === 'time';
-  return `<div class="pan ${d === 'outlaw' ? 'o' : ''} ${two ? 'two' : ''}"><h3>${title}</h3>${rows.length ? `<div class="lbs">${rows.slice(0, n).map(r => `<div class="lb" data-k="${phase}:${d}:${r.car.id}" style="${ccVars(r.car)}"><div class="rk">${r.rank}</div>${numDot(r.car)}<div class="who">${two ? carNames(r.car) : `<div class="nm fit">${bigName(r.car)}</div>`}</div><div class="sc ${time ? 't' : ''}">${time ? r.avgTime?.toFixed(3) ?? '' : r.pts}${uneven ? `<small>${r.runs} run${r.runs === 1 ? '' : 's'}</small>` : ''}</div></div>`).join('')}</div>` : '<p>Results show up here after the first heat.</p>'}</div>`;
+  return `<div class="pan ${d === 'outlaw' ? 'o' : ''}"><h3>${title}</h3>${rows.length ? `<div class="lbs">${rows.slice(0, n).map(r => `<div class="lb" data-k="${phase}:${d}:${r.car.id}" style="${ccVars(r.car)}"><div class="rk">${r.rank}</div>${numDot(r.car)}<div class="who"><div class="nm fit">${bigName(r.car)}</div></div><div class="sc ${time ? 't' : ''}">${time ? r.avgTime?.toFixed(3) ?? '' : r.pts}${uneven ? `<small>${r.runs} run${r.runs === 1 ? '' : 's'}</small>` : ''}</div></div>`).join('')}</div>` : '<p>Results show up here after the first heat.</p>'}</div>`;
 }
-function boardsSide(phase, outFirst, two) {
+function boardsSide(phase, outFirst) {
   const multi = multiDiv(), scouts = usedDivs().includes('scout');
-  const sc = scouts ? boardPanel(phase === 'final' ? 'Finals' : multi ? 'Scouts' : 'Leaderboard', phase, 'scout', 20, two) : '';
-  const ou = multi && phase !== 'final' ? boardPanel('Outlaw', 'prelim', 'outlaw', scouts ? 4 : 20, two) : '';
-  const last = !two && lastHeat();
-  if (!lastHeat()) return `<div class="dside">${boardPanel('Leaderboard', 'prelim', outFirst ? 'outlaw' : 'scout', 1)}</div>`; // nothing raced yet
-  return `<div class="dside">${outFirst ? ou + sc : sc + ou}${last ? lastSide(last) : ''}</div>`;
+  const sc = scouts ? boardPanel(phase === 'final' ? 'Finals' : multi ? 'Scouts' : 'Leaderboard', phase, 'scout', 20) : '';
+  const ou = multi && phase !== 'final' ? boardPanel('Outlaw', 'prelim', 'outlaw', scouts ? 4 : 20) : '';
+  const last = lastHeat();
+  if (!last) return `<div class="dside">${boardPanel('Leaderboard', 'prelim', outFirst ? 'outlaw' : 'scout', 1)}</div>`; // nothing raced yet
+  return `<div class="dside">${outFirst ? ou + sc : sc + ou}${lastSide(last)}</div>`;
 }
 function viewDisplay() {
   const app = $('#app');
-  let podIdx = 0, podTimer = null, wallPage = 0, wallTimer = null;
+  let shownHtml = '', podIdx = 0, podTimer = null, wallPage = 0, wallTimer = null;
   const wallHtml = () => {
     const cars = S.cars.filter(c => !c.withdrawn).sort((a, b) => a.num - b.num), pages = Math.ceil(cars.length / WALL_N);
     if (!cars.length) return '<div class="center"><b>Welcome, racers!</b>Check in your car to get started.</div>';
@@ -1338,15 +1336,19 @@ function viewDisplay() {
     const from = wallPage * WALL_N, show = cars.slice(from, from + WALL_N);
     return `<div class="wall">${show.map(c => `<div class="ccard" style="${ccVars(c)}">${picBox(c)}${numDot(c)}<div>${carNames(c)}</div></div>`).join('')}</div>${pages > 1 ? `<div class="pages">Cars ${from + 1} to ${from + show.length} of ${cars.length} ${[...Array(pages)].map((_, i) => `<i class="${i === wallPage ? 'on' : ''}"></i>`).join('')}</div>` : ''}`;
   };
-  const render = () => {
+  const render = still => {
     clearTimeout(podTimer); clearInterval(wallTimer); document.body.classList.toggle('dark', S.settings.screenTheme === 'dark');
     const q = queue(), divs = usedDivs(), multi = multiDiv(), flash = S.heats.find(h => h.id === flashId && h.done);
     const allDone = divs.length > 0 && divs.every(divSettled), tieWait = !q.length && divs.length > 0 && divs.every(divFinished) && !allDone;
     let title, note = '', out = false, body, side = '', extra = '', full = false;
-    if (flash) {
-      out = outlawHeat(flash); title = `${screenLabel(flash).replace(/ of \d+$/, '')} results`;
-      if (out && flash.exhib) note = 'Only Outlaw cars score points';
-      body = resultCols(flash); side = boardsSide(flash.phase, out, true);
+    // one heat stays on screen from the start until its results have been up for a few seconds, with the next heat below it
+    const now = flash || (divs.length && !tieWait && !allDone ? q[0] : null), deck = flash ? q[0] : q[1];
+    if (now) {
+      const name = screenLabel(now);
+      out = outlawHeat(now);
+      title = flash ? `${name.replace(/ of \d+$/, '')} results` : out || now.phase === 'final' || now.runoff ? name : 'Now racing: ' + name;
+      if (out && now.exhib) note = flash ? 'Only Outlaw cars score points' : 'Scout cars run just for fun';
+      body = raceCols(now) + (deck ? deckHtml(deck, out) : ''); side = boardsSide(now.phase, out);
     } else if (!divs.length) {
       const n = S.cars.filter(c => !c.withdrawn).length;
       title = 'Check-in is open'; note = n ? `${n} car${n === 1 ? '' : 's'} so far` : ''; full = true;
@@ -1365,47 +1367,122 @@ function viewDisplay() {
       body = `<div class="podium">${pod(top[1], 2)}${pod(top[0], 1)}${pod(top[2], 3)}</div>`;
       extra = `<div class="confetti">${[...Array(60)].map((_, i) => `<i style="left:${Math.random() * 100}%;background:${i % 3 ? '#fdc82f' : '#fff'};animation-duration:${5 + Math.random() * 5}s;animation-delay:${-Math.random() * 10}s"></i>`).join('')}</div>`;
       if (divs.length > 1) podTimer = setTimeout(() => { podIdx++; render(); }, 12000);
-    } else if (!q.length) {
-      title = 'Preliminary heats complete'; body = '<div class="center"><b>Finals are next!</b></div>'; side = boardsSide('prelim', false);
     } else {
-      const [now, deck] = q, n = now.lanes.length;
-      out = outlawHeat(now); title = out || now.phase === 'final' || now.runoff ? screenLabel(now) : 'Now racing: ' + screenLabel(now);
-      if (out && now.exhib) note = 'Scout cars run just for fun';
-      body = `<div class="dlanes dnow" style="--n:${n}">${now.lanes.map((_, i) => carCard(now, i)).join('')}</div>${deck ? `<div class="ddeck ${deck.lanes.length > 5 ? 'many' : ''}"><h3>On deck: ${screenLabel(deck).replace(/^Outlaw (heat )/, 'Heat ')}${outlawHeat(deck) && !out ? '<b>Outlaw heat</b>' : ''}${!outlawHeat(deck) && out ? '<b style="color:var(--ink2)">Scout heat</b>' : ''}</h3>
-        <div class="dlanes" style="--n:${deck.lanes.length}">${deck.lanes.map((cid, i) => { const c = carById(cid); return !c || c.withdrawn ? '<div class="dk none"></div>' : `<div class="dk ${isExhib(deck, i) ? 'fun' : ''}" style="${ccVars(c)}">${picBox(c)}<div>${carNames(c)}</div></div>`; }).join('')}</div></div>` : ''}`;
-      side = boardsSide(now.phase, out);
+      title = 'Preliminary heats complete'; body = '<div class="center"><b>Finals are next!</b></div>'; side = boardsSide('prelim', false);
     }
     const pct = Math.round(eventProgress() * 100);
-    app.innerHTML = `<div class="disp ${out ? 'out' : ''} ${side ? '' : 'wide'}">${extra}<div class="dmain"><div class="dtop"><h2>${title}</h2>${note ? `<span>${note}</span>` : ''}<div class="pack">${esc(S.settings.packName)} Pinewood Derby</div></div>
+    const html = `<div class="disp ${out ? 'out' : ''} ${side ? '' : 'wide'}">${extra}<div class="dmain"><div class="dtop"><h2>${title}</h2>${note ? `<span>${note}</span>` : ''}<div class="pack">${esc(S.settings.packName)} Pinewood Derby</div></div>
       ${full ? '<div class="prog full"><i></i></div>' : `<div class="prog" role="progressbar" aria-label="Event progress" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div>`}${body}</div>${side}</div>
       <button class="btn fsbtn" id="bFs">⛶ Full screen</button>`;
+    if (now && html === shownHtml && still !== true) return; // nothing new to show, so let any animation finish
+    shownHtml = html;
+    const before = raceSnapshot(); app.innerHTML = html; keepPhotos(before);
     if ($('#dqr')) qrInto($('#dqr'), joinUrl());
     if ($('#dwall') && S.cars.filter(c => !c.withdrawn).length > WALL_N) wallTimer = setInterval(() => { wallPage++; $('#dwall').innerHTML = wallHtml(); fitText(); }, WALL_MS);
-    fitBoards(); animateBoards(); fitText();
+    fitBoards(); animateBoards(before); fitText(); layoutRace(); if (now && still !== true) animateRace(before);
     $('#bFs').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
   };
   render();
-  document.fonts?.ready.then(() => { if (route === 'display') fitText(); });
-  const onResize = () => render(); window.addEventListener('resize', onResize); cleanupFns.push(() => window.removeEventListener('resize', onResize));
+  document.fonts?.ready.then(() => { if (route === 'display') { fitText(); layoutRace(); } });
+  const onResize = () => render(true); window.addEventListener('resize', onResize); cleanupFns.push(() => window.removeEventListener('resize', onResize));
   let lock = null; navigator.wakeLock?.request('screen').then(l => lock = l).catch(() => {});
   cleanupFns.push(() => { lock?.release?.(); clearTimeout(flashTimer); clearTimeout(podTimer); clearInterval(wallTimer); flashId = null; lbBase = null; });
-  return { refresh: render };
+  return { refresh: () => render() };
+}
+/* Race animations. A card moves up or down to its place as that's entered. When the next heat comes up, the finished cards
+   lift away, the cards on deck grow into the lanes, and the heat after that slides in below. */
+const EASE = 'cubic-bezier(.3,.75,.2,1)', calm = matchMedia('(prefers-reduced-motion: reduce)');
+// set how high each card sits: 1st at the top, last at the bottom, and cards without a place halfway
+function layoutRace() {
+  const box = $('.dnow'); if (!box) return;
+  const slots = $$('.slot', box), cars = slots.map(x => x.lastElementChild), rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+  const tall = Math.max(...cars.filter(x => !x.classList.contains('none')).map(x => x.offsetHeight), 30 * rem), lab = slots[0].offsetHeight - cars[0].offsetHeight;
+  cars.forEach(x => { if (x.classList.contains('none')) x.style.height = tall + 'px'; });
+  const room = box.clientHeight - lab - tall - rem, n = slots.length, step = Math.max(0, Math.min(13 * rem, room / Math.max(1, n - 1)));
+  const top = Math.max(0, (room - step * (n - 1)) / 2), rest = Math.max(-lab, (box.clientHeight - tall) / 2 - lab);
+  slots.forEach(x => x.style.setProperty('--y', (x.dataset.p ? top + (x.dataset.p - 1) * step : rest) + 'px'));
+}
+// where everything is right now, even halfway through a move
+function raceSnapshot() {
+  const disp = $('.disp'); if (!disp) return null;
+  const at = (el, q) => { const x = el.querySelector(q); return x && { r: x.getBoundingClientRect(), size: parseFloat(getComputedStyle(x).fontSize) }; };
+  return { bg: getComputedStyle(disp).backgroundColor, title: $('.dtop h2')?.textContent, bar: $('.prog i')?.style.width, last: $('[data-last]')?.dataset.last,
+    imgs: $$('.pic img', disp), slots: new Map($$('.slot').map(el => [el.dataset.key, { el, r: el.getBoundingClientRect(), place: !!el.dataset.p, got: !!$('.plab div', el) }])),
+    deck: new Map($$('.dk').map(el => [el.dataset.key, { r: el.getBoundingClientRect(), pic: at(el, '.pic'), nm: at(el, '.nm'), cr: at(el, '.cr') }])) };
+}
+// reuse photos that are already on screen, so they don't blink when the screen is redrawn
+function keepPhotos(before) {
+  if (!before) return;
+  const leaving = !$$('.slot').some(x => before.slots.has(x.dataset.key)), old = new Map(); // cards on their way out still need theirs
+  before.imgs.forEach(x => { if (!leaving || !x.closest('.slot')) old.set(x.src, [...(old.get(x.src) || []), x]); });
+  $$('.disp .pic img').forEach(x => { const o = old.get(x.src)?.shift(); if (o) x.replaceWith(o); });
+}
+function animateRace(before) {
+  if (!before || calm.matches) return;
+  const go = (el, frames, duration, delay = 0, easing = EASE) => el?.animate(frames, { duration, delay, easing, fill: 'backwards' });
+  const slots = $$('.slot'), next = before.slots.size > 0 && !slots.some(x => before.slots.has(x.dataset.key));
+  // measure everything first: once an animation starts, positions are no longer the final ones
+  const plan = slots.map(el => { const car = el.lastElementChild, q = s => { const x = $(s, car); return x && { x, r: x.getBoundingClientRect(), size: parseFloat(getComputedStyle(x).fontSize) }; };
+    return { el, car, y: parseFloat(el.style.getPropertyValue('--y')), r: el.getBoundingClientRect(), cr: car.getBoundingClientRect(), parts: { pic: q('.pic'), nm: q('.nm'), cr: q('.cr') }, was: before.slots.get(el.dataset.key), dk: before.deck.get(el.dataset.key) }; });
+  const bg = getComputedStyle($('.disp')).backgroundColor, bar = $('.prog i'), start = next ? 350 : 0;
+  if (bg !== before.bg) go($('.disp'), [{ backgroundColor: before.bg }, { backgroundColor: bg }], 900, start, 'ease');
+  if (before.bar && bar.style.width !== before.bar) go(bar, [{ width: before.bar }, { width: bar.style.width }], 900);
+  if ($('.dtop h2').textContent !== before.title) go($('.dtop h2'), [{ opacity: 0, transform: 'translateY(1.6rem)' }, { opacity: 1, transform: 'none' }], 500, start);
+  if (next) {
+    const ghosts = document.createElement('div'); ghosts.className = 'ghosts'; ghosts.style.setProperty('--n', before.slots.size); $('.dmain').prepend(ghosts);
+    [...before.slots.values()].forEach(({ el, r }, i) => {
+      Object.assign(el.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px' }); ghosts.append(el);
+      el.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-9rem)' }], { duration: 480, delay: i * 50, easing: 'ease-in', fill: 'both' });
+    });
+    setTimeout(() => ghosts.remove(), 480 + before.slots.size * 50);
+  }
+  plan.forEach(({ el, car, y, r, cr, parts, was, dk }, i) => {
+    const slide = (dx, dy, ms, delay) => go(el, [{ transform: `translate(${dx}px,${y + dy}px)` }, { transform: `translateY(${y}px)` }], ms, delay);
+    const label = $('.plab', el), got = $('.plab div', el);
+    if (was) {
+      const dx = was.r.left - r.left, dy = was.r.top - r.top;
+      if (Math.abs(dx) + Math.abs(dy) > 1) slide(dx, dy, 750, 0);
+      if (el.dataset.p && !was.place) go(label, [{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'scale(1.08)', offset: .7 }, { opacity: 1, transform: 'none' }], 450, 120);
+      if (got && !was.got) go(got, [{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'scale(1.2)', offset: .7 }, { opacity: 1, transform: 'none' }], 500, i * 90);
+      return;
+    }
+    const delay = start + i * 70;
+    if (!dk || car.classList.contains('none')) { go(el, [{ opacity: 0, transform: `translateY(calc(${y}px + 14rem))` }, { opacity: 1, transform: `translateY(${y}px)` }], 800, delay); return; }
+    // from its spot on deck: the card opens up while its photo grows into place
+    const ms = 1000; el.style.zIndex = 2; setTimeout(() => { el.style.zIndex = ''; }, ms + delay);
+    slide(dk.r.left - cr.left, dk.r.top - cr.top, ms, delay);
+    go(car, [{ height: dk.r.height + 'px' }, { height: cr.height + 'px' }], ms, delay);
+    for (const k of ['pic', 'nm', 'cr']) {
+      const a = dk[k], b = parts[k]; if (!b) continue;
+      if (!a?.r.width) { go(b.x, [{ opacity: 0 }, { opacity: 1 }], ms, delay); continue; }
+      b.x.style.transformOrigin = '0 0';
+      const from = `translate(${a.r.left - dk.r.left - b.r.left + cr.left}px,${a.r.top - dk.r.top - b.r.top + cr.top}px) scale(${k === 'pic' ? a.r.width / b.r.width : a.size / b.size})`;
+      // names fade across instead of travelling, so they never pass over the photo
+      go(b.x, k === 'pic' ? [{ transform: from }, { transform: 'none' }]
+        : [{ opacity: 1, transform: from }, { opacity: 0, transform: from, offset: .15 }, { opacity: 0, transform: 'none', offset: .15 }, { opacity: 0, transform: 'none', offset: .55 }, { opacity: 1, transform: 'none' }], ms, delay);
+    }
+    for (const q of ['.bar', '.den']) go($(q, car), [{ opacity: 0 }, { opacity: 0, offset: .35 }, { opacity: 1 }], ms, delay);
+  });
+  // a new heat on deck slides in from the bottom, once the cards above have moved out of its way
+  const deck = $('.ddeck');
+  if (deck && next) [$('h3', deck), ...$$('.dk', deck)].forEach((el, i) => go(el, [{ opacity: 0, transform: 'translateY(16rem)' }, { opacity: 1, transform: 'none' }], 750, 1000 + i * 70));
 }
 // shrink a one-line name that's too long for its card (to 60% at most, then it ends in "…")
 function fitText() {
   const els = $$('.disp .fit'); els.forEach(el => { el.style.fontSize = ''; });
   els.map(el => [el, el.clientWidth, el.scrollWidth, parseFloat(getComputedStyle(el).fontSize)])
-    .forEach(([el, w, need, size]) => { if (need > w && w) el.style.fontSize = Math.max(.6, w / need * .98) * size + 'px'; });
+    .forEach(([el, w, need, size]) => { if (need > w && w) el.style.fontSize = Math.max(.6, w / need * .96) * size + 'px'; });
 }
 /* Leaderboard animations. After each result, rows slide from their old place to the new one; a car that moved up glows
    and shows a green arrow; changed scores pop; cars new to the standings slide in. */
 let lbBase = null;
-function animateBoards() {
+function animateBoards(before) {
   const now = new Map();
   for (const p of ['prelim', 'final']) for (const d of DIVS) standings(p, d).forEach((r, i) => now.set(`${p}:${d}:${r.car.id}`, { i, rank: r.rank, score: scoreText(r) }));
   const base = lbBase; lbBase = now;
   if (!base) return; // first draw: no animation
   const ease = 'cubic-bezier(.2,.8,.2,1)';
+  if (before?.last !== $('[data-last]')?.dataset.last) $$('[data-last]').forEach(x => x.classList.add('new'));
   $$('.dside .lb[data-k]').forEach((el, n) => {
     const was = base.get(el.dataset.k), is = now.get(el.dataset.k);
     if (!was) { el.animate([{ opacity: 0, transform: 'translateX(8rem)' }, { opacity: 1, transform: 'none' }], { duration: 700, delay: 300 + n * 60, easing: ease, fill: 'backwards' }); return; }
@@ -1426,12 +1503,13 @@ function fitBoards() {
     if (!g) break; g.lastElementChild.remove();
   }
 }
-// show a finished heat's results for a few seconds, next to the updated leaderboard
+// keep a finished heat on screen for a few seconds, next to the updated leaderboard, then bring up the next one
 function flashResult(heatId) {
   if (flashId === heatId || !S.heats.some(h => h.id === heatId && h.done)) return;
   clearTimeout(flashTimer); flashId = heatId; liveRes = {}; view?.refresh?.();
-  flashTimer = setTimeout(() => { flashId = null; if (route === 'display') view?.refresh?.(); }, RESULT_MS);
+  flashTimer = setTimeout(endFlash, RESULT_MS);
 }
+function endFlash() { clearTimeout(flashTimer); flashId = null; if (route === 'display') view?.refresh?.(); }
 
 /* ================= SETUP ================= */
 function viewSetup() {
