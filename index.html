@@ -1317,8 +1317,8 @@ function resultCols(h) {
     return `<div style="--p:${pl[i]}"><div class="plab ${pl[i] === 1 && t !== 'DNF' ? 'first' : ''}">${shownPlace(h, i, pl)}${got}</div>${carCard(h, i, true)}</div>`; }).join('')}</div>`;
 }
 function boardPanel(title, phase, d, n, two) {
-  const rows = standings(phase, d), uneven = rows.some(r => r.runs !== rows[0].runs), time = S.settings.scoring === 'time';
-  return `<div class="pan ${d === 'outlaw' ? 'o' : ''} ${two ? 'two' : ''}"><h3>${title}</h3>${rows.length ? `<div class="lbs">${rows.slice(0, n).map(r => `<div class="lb" data-k="${phase}:${d}:${r.car.id}" style="${ccVars(r.car)}"><div class="rk">${r.rank}</div>${numDot(r.car)}<div class="who">${two ? carNames(r.car) : `<div class="nm fit">${bigName(r.car)}</div>`}</div><div class="sc ${time ? 't' : ''}">${time ? r.avgTime?.toFixed(3) ?? '' : r.pts}${uneven ? `<small>${r.runs} run${r.runs === 1 ? '' : 's'}</small>` : ''}</div></div>`).join('')}</div>` : '<p>Results show up here after the first heat.</p>'}</div>`;
+  const rows = standings(phase, d), time = S.settings.scoring === 'time';
+  return `<div class="pan ${d === 'outlaw' ? 'o' : ''} ${two ? 'two' : ''}"><h3>${title}</h3>${rows.length ? `<div class="lbs">${rows.slice(0, n).map(r => `<div class="lb" data-k="${phase}:${d}:${r.car.id}" style="${ccVars(r.car)}"><div class="rk">${r.rank}</div>${numDot(r.car)}<div class="who">${two ? carNames(r.car) : `<div class="nm fit">${bigName(r.car)}</div>`}</div><div class="sc ${time ? 't' : ''}">${time ? r.avgTime?.toFixed(3) ?? '' : r.pts}<small>${r.runs} run${r.runs === 1 ? '' : 's'}</small></div></div>`).join('')}</div>` : '<p>Results show up here after the first heat.</p>'}</div>`;
 }
 function boardsSide(phase, outFirst, two) {
   const multi = multiDiv(), scouts = usedDivs().includes('scout');
