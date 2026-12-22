@@ -1290,6 +1290,11 @@ function raceInfoHtml(i) {
     <li><b>Fair lanes:</b> every car races ${L ? `${L} times, once in each lane` : 'once in every lane'}, so no car gets stuck on a fast or slow lane. Heats are mixed up so each car meets lots of different cars.</li>
     <li><b>Scoring:</b> ${time ? 'every run is timed. The fastest average time wins.' : `each heat gives points for place (${pts}). Most points wins.`}</li>
     <li><b>Finals:</b> after every car has raced, the top ${K ? K + ' ' : ''}Scouts race again, once in each lane, with scores starting fresh. The finals decide the champion.</li>
+    <li><b>Ties:</b> if cars finish with the same ${time ? 'average time' : 'score'}, these break the tie, in order:<ol>
+      <li>Most 1st-place finishes.</li>
+      <li>Head to head: who finished ahead more often when the tied cars raced each other.</li>
+      <li>In the finals, the better place in the preliminary heats.</li>
+      <li>For 1st, 2nd, or 3rd place, a run-off heat with just the tied cars.</li></ol></li>
     <li><b>Outlaw cars</b> race each other in Outlaw heats spread through the event. They have their own standings and don’t go to the finals. Scout cars sometimes fill empty lanes in Outlaw heats just for fun; those runs don’t count.</li>
     <li><b>Watch the big screen</b> to see who’s racing now, who’s on deck, each heat’s results, and the leaderboard.</li>
   </ul></details>`;
