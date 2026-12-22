@@ -7,7 +7,7 @@ A single-page race manager for a Cub Scout pinewood derby. Live at https://jrolt
 - **Car colors:** each car's color shows on its cards on the race screen and the Big Screen.
 - **Fair heats:** every car runs once in every lane. Runs are spread out so nobody races back-to-back, and each car meets as many different opponents as possible. The number of lanes is configurable.
 - **Outlaw division:** Outlaw cars race each other in Outlaw heats spread evenly through the night and clearly marked on every screen. Empty lanes in those heats get Scout cars running just for fun, which don't count for anyone. Outlaws have their own standings and don't qualify for the finals.
-- **Scoring:** points for place, highest total wins (with 4 lanes: 1st = 4, 2nd = 3, 3rd = 2, 4th = 1), or average times from a timer.
+- **Scoring:** points for place, highest total wins (with 4 lanes: 1st = 4, 2nd = 3, 3rd = 2, 4th = 1), or average times from a timer. With times, a car that doesn't finish (DNF) counts as 0.1 seconds slower than the slowest finisher in that heat.
 - **Race control:** tap cars in finishing order (or enter times from a timer).
 - **Big Screen:** shows the check-in wall (15 cars at a time), who's racing now and who's on deck, cards that move to 1st, 2nd, 3rd as places are entered, the live leaderboard, and a podium for each division at the end. Scout heats are blue and Outlaw heats are rust. It's designed for a projector in a bright room; a darker background is available in Setup.
 - **Finals:** the top N cars race again, once per lane, with scores starting fresh.
