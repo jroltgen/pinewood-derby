@@ -1406,7 +1406,7 @@ function layoutRace() {
 function raceSnapshot() {
   const disp = $('.disp'); if (!disp) return null;
   const at = (el, q) => { const x = el.querySelector(q); return x && { r: x.getBoundingClientRect(), size: parseFloat(getComputedStyle(x).fontSize) }; };
-  return { bg: getComputedStyle(disp).backgroundColor, title: $('.dtop h2')?.textContent, bar: $('.prog i')?.style.width, last: $('[data-last]')?.dataset.last, 
+  return { bg: getComputedStyle(disp).backgroundColor, title: $('.dtop h2')?.textContent, bar: $('.prog i')?.style.width, last: $('[data-last]')?.dataset.last,
     imgs: $$('.pic img', disp), slots: new Map($$('.slot').map(el => [el.dataset.key, { el, r: el.getBoundingClientRect(), place: !!el.dataset.p, got: !!$('.plab div', el) }])),
     deck: new Map($$('.dk').map(el => [el.dataset.key, { r: el.getBoundingClientRect(), pic: at(el, '.pic'), nm: at(el, '.nm'), cr: at(el, '.cr') }])) };
 }
