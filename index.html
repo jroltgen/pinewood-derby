@@ -6,40 +6,46 @@
 <title>Pinewood Derby</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏁</text></svg>">
 <style>
-:root{--navy:#0b2f6b;--navy2:#123f8a;--gold:#f7b500;--red:#d62828;--bg:#eef1f7;--card:#fff;--ink:#1b2333;--muted:#6b7385;--ok:#1a9e55;--line:#dde2ec;--r:14px;--outlaw:#7a2e0e}
+:root{--navy:#003f87;--navy2:#003f87;--ink2:#0b2a5b;--gold:#fdc82f;--red:#b3261e;--bg:#e9eff7;--card:#fff;--ink:#14213a;--muted:#4b5870;--ok:#0b7a3b;--line:#c6d0df;--r:18px;--outlaw:#8a2f0b}
+@font-face{font-family:Archivo;src:url(lib/archivo.woff2) format('woff2');font-weight:100 900;font-stretch:62% 125%;font-display:swap}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-stretch:92%}
 a{color:var(--navy2)}
-button,input,select{font:inherit}
-.topbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--navy);color:#fff;padding:10px 16px;position:sticky;top:0;z-index:20}
-.brand{font-weight:800;font-size:20px;display:flex;align-items:center;gap:8px;margin-right:auto}
-.flagstrip{width:28px;height:20px;background:conic-gradient(#fff 25%,#000 0 50%,#fff 0 75%,#000 0) 0 0/10px 10px;border-radius:3px;border:2px solid #fff;flex:none}
+button,input,select{font:inherit;font-stretch:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px;box-shadow:0 0 0 2px var(--ink2)}
+.topbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--navy);color:#fff;padding:12px 20px;position:sticky;top:0;z-index:20;border-bottom:5px solid var(--gold)}
+.brand{font-weight:900;font-size:23px;font-stretch:80%;display:flex;align-items:center;margin-right:auto}
 .nav{display:flex;gap:4px;flex-wrap:wrap}
-.nav a{color:#fff;text-decoration:none;padding:8px 12px;border-radius:10px;font-weight:600}
-.nav a.on{background:var(--gold);color:var(--navy)}
-.nav a:hover:not(.on){background:rgba(255,255,255,.12)}
-main{max-width:1300px;margin:0 auto;padding:16px}
-.card{background:var(--card);border-radius:var(--r);box-shadow:0 1px 3px rgba(0,0,0,.08);padding:18px;margin-bottom:16px}
-.card h2{margin:0 0 12px;font-size:22px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:2px solid var(--line);background:#fff;color:var(--ink);padding:9px 14px;border-radius:12px;cursor:pointer;font-weight:600;text-decoration:none}
-.btn:hover{border-color:#b9c2d6}
-.btn.primary{background:var(--navy2);border-color:var(--navy2);color:#fff}
-.btn.gold{background:var(--gold);border-color:var(--gold);color:var(--navy)}
-.btn.danger{color:var(--red);border-color:#f2c4c4}
-.btn.big{padding:12px 18px;font-size:18px}
-.btn.huge{padding:16px 22px;font-size:22px;width:100%}
+.nav a{color:#fff;text-decoration:none;padding:8px 14px;border-radius:12px;font-weight:700}
+.nav a.on{background:#fff;color:var(--ink2)}
+.nav a:hover:not(.on){background:rgba(255,255,255,.16)}
+main{max-width:1300px;margin:0 auto;padding:20px 16px}
+.card{background:var(--card);border-radius:var(--r);border:1px solid var(--line);padding:20px;margin-bottom:16px}
+.card h2{margin:0 0 12px;font-size:26px;line-height:1.15;font-weight:800;font-stretch:80%;color:var(--ink2)}
+.card h3{color:var(--ink2);font-stretch:80%;font-size:20px;margin:18px 0 6px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:2px solid #8fa0ba;background:#fff;color:var(--ink2);padding:9px 14px;border-radius:12px;cursor:pointer;font-weight:700;text-decoration:none}
+.btn:hover{border-color:var(--navy);background:#f1f5fb}
+.btn.primary{background:var(--navy2);border-color:var(--navy2);color:#fff}.btn.primary:hover{background:#00306a}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:var(--ink2)}.btn.gold:hover{background:#f2b90f}
+.btn.danger{color:var(--red);border-color:#dd9a96}
+.btn.big{padding:12px 20px;font-size:19px}
+.btn.huge{padding:16px 22px;font-size:22px;font-weight:800;width:100%}
 .btn:disabled{opacity:.45;cursor:not-allowed}
-label{display:block;font-weight:600;margin:10px 0 4px}
-input[type=text],input[type=number],input:not([type]),select{width:100%;padding:11px 12px;border:2px solid var(--line);border-radius:10px;background:#fff}
-input:focus,select:focus{outline:none;border-color:var(--navy2)}
+label{display:block;font-weight:700;margin:12px 0 4px}
+input[type=text],input[type=number],input:not([type]),select{width:100%;padding:11px 12px;border:2px solid #8fa0ba;border-radius:12px;background:#fff}
+input::placeholder{color:#66738a;font-weight:500}
+input:focus,select:focus{outline:none;border-color:var(--navy2);box-shadow:0 0 0 3px var(--gold)}
 .row{display:flex;gap:12px;flex-wrap:wrap}.row>*{flex:1;min-width:120px}
-.muted{color:var(--muted)}.small{font-size:14px}
-.pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:13px;font-weight:700;background:#e7ebf3;color:var(--muted)}
-.pill.ok{background:#dcf3e6;color:var(--ok)}.pill.live{background:var(--red);color:#fff}.pill.gold{background:#fff1c7;color:#8a6400}.pill.outlaw{background:#f6e0d5;color:var(--outlaw)}.pill.bad{background:#fde2e2;color:var(--red)}
-.banner{background:#fff6d9;border:2px solid #f5d77a;border-radius:12px;padding:12px 14px;margin-bottom:16px}
-img.ph,div.ph{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block}
-div.ph{background:#dfe5f0;display:flex;align-items:center;justify-content:center;font-size:40px;color:#9aa6bd}
+.muted{color:var(--muted)}.small{font-size:14.5px}
+.pill{display:inline-block;padding:3px 11px;border-radius:9px;font-size:14px;font-weight:700;background:#e3e9f2;color:#33415c}
+.pill.ok{background:#d6f0e0;color:#075c2b}.pill.live{background:var(--gold);color:var(--ink2)}.pill.gold{background:#ffedb5;color:#5c4200}.pill.outlaw{background:var(--outlaw);color:#fff}.pill.bad{background:#fbdedc;color:#8f1c16}.pill.fun{background:#fff;color:#111827;box-shadow:inset 0 0 0 2px #111827}
+.banner{background:#fff4cf;border:2px solid #e8b51d;border-radius:14px;padding:12px 14px;margin-bottom:16px}
+img.ph,div.ph{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+div.ph{background:#d9dee3;display:flex;align-items:center;justify-content:center;font-size:40px}
+/* a car's number: dark on white in a circle, ringed in the car's color in lists */
+.cno{flex:none;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;background:#fff;color:#111;border:2px solid #111;font-style:normal;font-weight:800;font-size:18px;line-height:1}
+.racer{display:flex;align-items:center;gap:10px}.racer .cno{width:38px;height:38px;border:5px solid var(--cb,#93a4bf);font-size:16px}
 /* checkin */
 .checkin{display:grid;grid-template-columns:minmax(320px,480px) 1fr;gap:16px;align-items:start}
 @media (max-width:860px){.checkin{grid-template-columns:1fr}}
@@ -50,20 +56,17 @@ div.ph{background:#dfe5f0;display:flex;align-items:center;justify-content:center
 .namebox{display:flex;gap:8px}.namebox input{font-size:22px;font-weight:700}
 .msg{margin-top:12px;font-weight:700;text-align:center;font-size:20px;min-height:1.4em}
 .car-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
-.carc{border:2px solid var(--line);border-radius:12px;padding:8px;position:relative;cursor:pointer;background:#fff}
-.carc:hover{border-color:var(--navy2)}
+.carc{--f:var(--cb,#93a4bf);border:7px solid var(--f);border-radius:16px;overflow:hidden;position:relative;cursor:pointer;background:#fff;color:var(--ink2)}
+.carc:hover{box-shadow:0 0 0 3px var(--gold)}
 .carc.wd{opacity:.5}
-.carc .num{position:absolute;top:12px;left:12px;background:var(--navy);color:#fff;font-weight:800;border-radius:8px;padding:2px 8px}
-.carc .tag{position:absolute;top:12px;right:12px;background:#fff;border-radius:8px;padding:1px 6px;font-size:14px}
-.carc.outlaw .num{background:var(--outlaw)}
-.carc.colored{border-color:var(--cb);border-width:3px}
-.carc.colored .num{background:var(--cc);color:var(--ci);box-shadow:0 0 0 2px #fff}
+.carc .cno{position:absolute;top:6px;right:6px}
+.carc .tag{position:absolute;top:8px;left:6px;background:#fff;color:var(--ink2);border-radius:8px;padding:2px 8px;font-size:13px;font-weight:700}
 .swatches{display:flex;flex-wrap:wrap;gap:8px}
 .swname{margin-top:6px;font-weight:700;color:var(--muted)}
 .sw{width:42px;height:42px;border-radius:50%;border:3px solid #fff;background:var(--sw);box-shadow:0 0 0 2px #c3c9d6;cursor:pointer;padding:0}
 .sw.on{box-shadow:0 0 0 3px var(--navy2),0 0 0 6px #fff,0 0 0 8px var(--navy2);transform:scale(1.05)}
-.carc .cn{font-weight:800;margin-top:6px;line-height:1.2}
-.carc .rn{color:var(--muted);font-size:14px}
+.carc .cn{font-weight:800;font-size:20px;font-stretch:80%;line-height:1.15;padding:7px 10px 0}
+.carc .rn{font-size:15px;font-weight:500;line-height:1.25;padding:1px 10px 9px}
 .qrbox{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
 .qr{width:170px;height:170px;background:#fff;border-radius:10px;flex:none}
 .qr svg{width:100%;height:100%;display:block}
@@ -73,36 +76,40 @@ div.ph{background:#dfe5f0;display:flex;align-items:center;justify-content:center
 .heat-head h2{margin:0}
 .lanes{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:12px}
 @media (max-width:700px){.lanes{grid-template-columns:repeat(2,1fr)}}
-.lane{border:3px solid var(--line);border-radius:14px;padding:10px;position:relative;background:#fff;user-select:none}
-.lane.tap{cursor:pointer}.lane.tap:hover{border-color:var(--navy2)}
-.lane.empty{background:#f5f6f9;color:var(--muted);text-align:center;display:flex;flex-direction:column;justify-content:center;min-height:180px}
-.lane .lh{font-weight:800;color:var(--navy2);text-transform:uppercase;font-size:13px;letter-spacing:.06em;margin-bottom:6px}
-.lane.colored{border-color:var(--cb);border-width:4px;background:linear-gradient(color-mix(in srgb,var(--cc) 14%,#fff),#fff 60%)}
-.lane.colored .lh{background:var(--cc);color:var(--ci);border-bottom:2px solid var(--cb);margin:-10px -10px 8px;padding:6px 10px;border-radius:9px 9px 0 0}
-.lane .cn{font-weight:800;font-size:18px;margin-top:6px;line-height:1.2}
-.lane .rn{color:var(--muted);font-size:14px}
-.badge{position:absolute;top:34px;right:16px;width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:24px;background:#fff;border:3px solid var(--navy2);color:var(--navy2);box-shadow:0 2px 6px rgba(0,0,0,.25)}
-.p1{background:#ffd54a!important;border-color:#c99700!important;color:#5a4300!important}
-.p2{background:#e3e7ee!important;border-color:#9aa3b3!important;color:#3d4452!important}
-.p3{background:#f1c39b!important;border-color:#b8743b!important;color:#5c3412!important}
-.lane .ctl{margin-top:8px;display:flex;gap:6px}
-.lane .ctl select,.lane .ctl input{padding:7px 8px}
-.heat-actions{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;align-items:center}
+.card.heat{background:var(--navy);border-color:var(--navy);color:#fff}.card.heat.outlawheat{background:var(--outlaw);border-color:var(--outlaw)}
+.heat h2,.heat .muted{color:#fff}.heat h2{font-size:32px;font-weight:900}
+.heat-actions .btn:not(.primary),.heat-head .btn{border-color:#fff}
+.heat .btn.primary{background:var(--gold);border-color:var(--gold);color:var(--ink2)}.heat .btn.primary:hover{background:#ffd75f}
+.heat #err:not(:empty){background:#fff;color:#8f1c16;border-radius:9px;padding:6px 12px;font-weight:700;font-size:16px}
+.onote{font-size:16px;font-weight:600}
+@media (max-width:1000px){.onote{order:9;width:100%}}
+.lane{--f:var(--cb,#93a4bf);border:8px solid var(--f);border-radius:18px;position:relative;overflow:hidden;background:#fff;color:var(--ink2);user-select:none}
+.lane.fun{--f:#fff}
+.lane.tap{cursor:pointer}.lane.tap:hover{box-shadow:0 0 0 4px var(--gold)}
+.lane.empty{background:none;border:3px dashed rgba(255,255,255,.55);color:#fff;text-align:center;display:flex;flex-direction:column;justify-content:center;min-height:180px}
+.lane .lh{display:flex;align-items:center;justify-content:space-between;background:var(--f);padding:0 2px 7px 0}
+.lane .lh span{background:#fff;border-radius:10px;padding:3px 12px 4px;font-weight:800;font-size:18px;font-stretch:80%}
+.lane.empty .lh{justify-content:center;background:none;font-weight:800;font-size:18px}
+.lane .cn{font-weight:800;font-size:26px;font-stretch:80%;line-height:1.1;padding:10px 12px 0;overflow-wrap:anywhere}
+.lane .rn{font-size:16px;font-weight:500;padding:3px 12px 0;line-height:1.5}
+.badge{position:absolute;top:50px;left:8px;min-width:66px;height:52px;padding:0 12px 3px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:32px;font-stretch:80%;background:#fff;border:4px solid var(--ink2);color:var(--ink2)}
+.badge.p1{background:var(--gold)}
+.lane .ctl{padding:10px 12px 12px;display:flex;flex-wrap:wrap;gap:6px}
+.lane .ctl input{flex:1 1 90px}.lane .ctl .btn{flex:0 1 auto}
+.lane .ctl select,.lane .ctl input{padding:8px;min-width:0}
+.heat-actions{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;align-items:center}
 .heat-actions .sp{flex:1}
 table{width:100%;border-collapse:collapse}
-th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
-th{font-size:13px;text-transform:uppercase;color:var(--muted);letter-spacing:.04em}
-tr.sel td{background:#eaf0ff}
-tr.orow td{background:#fbeee6}tr.orow.sel td{background:#f6d8c6}
-.card.outlawheat{border:3px solid #a8430f}
-.obanner{background:repeating-linear-gradient(-45deg,#a8430f 0 14px,#8a340a 14px 28px);color:#fff;font-weight:900;letter-spacing:.06em;margin:-18px -18px 14px;padding:10px 18px;border-radius:12px 12px 0 0}
-.obanner span{font-weight:600;letter-spacing:0;margin-left:10px;font-size:14px}
-tr.click{cursor:pointer}tr.click:hover td{background:#f5f7fc}
-.lc{display:inline-block;min-width:44px;padding:2px 6px;border-radius:6px;background:#eef1f7;font-weight:700;text-align:center;margin-right:4px}
-.lc sup{font-size:11px;color:var(--navy2)}
-.thumb{width:56px;height:42px;object-fit:cover;border-radius:6px;display:block}
-div.thumb{display:flex;font-size:20px;align-items:center;justify-content:center;background:#dfe5f0}
-.rank{font-weight:900;font-size:20px}
+th,td{padding:9px 10px;border-bottom:1px solid #d3dbe7;text-align:left;vertical-align:middle}
+th{font-size:14px;color:var(--muted);font-weight:700}
+tr.sel td{background:#d9e6f8}
+tr.orow td{background:#f9e9e1}tr.orow.sel td{background:#efc9b6}tr.orow td:first-child{color:var(--outlaw)}
+tr.click{cursor:pointer}tr.click:hover td{background:#eef3fa}tr.orow.click:hover td{background:#f4dacd}
+.lc{display:inline-block;min-width:44px;padding:2px 8px;border-radius:8px;background:#fff;box-shadow:inset 0 0 0 1px #b7c3d6;font-weight:700;text-align:center;margin-right:4px}
+.lc sup{font-size:12px;color:var(--navy2)}
+.thumb{width:60px;height:45px;object-fit:cover;border-radius:8px;display:block}
+div.thumb{display:flex;font-size:20px;align-items:center;justify-content:center;background:#d9dee3}
+.rank{font-weight:900;font-size:22px;color:var(--ink2)}
 .tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
 details summary{cursor:pointer;font-weight:700}
 /* display (Big Screen). Designed at 1920x1080 for a projector in a bright room: 1rem = 10 design pixels, scaled to the
@@ -144,8 +151,8 @@ body.route-display main{max-width:none;padding:0}
 .car .den{margin-top:auto;padding-top:.6rem;font-size:clamp(1.8rem,11.6cqw,3.8rem);font-weight:600}
 .car .den b{display:inline-block;border:.3rem solid #111827;border-radius:1.2rem;font-weight:800;font-size:.84em;padding:.4rem 1.1rem .6rem;white-space:nowrap}
 .car.none{border:.4rem dashed rgba(255,255,255,.45);background:none;color:#fff;align-items:center;justify-content:center;gap:1rem;font-size:3.4rem;font-weight:700;text-align:center}
-.live{position:absolute;z-index:2;left:min(1rem,3cqw);top:min(7.8rem,24cqw);background:#fff;color:var(--ink2);border:.4rem solid var(--ink2);border-radius:1.4rem;padding:.4rem 1.2rem .8rem;font-size:min(6.4rem,19cqw);font-weight:900;animation:pop .25s}
-.live.first,.plab.first{background:var(--gold2);color:var(--ink2)}
+.car .live{position:absolute;z-index:2;left:min(1rem,3cqw);top:min(7.8rem,24cqw);background:#fff;color:var(--ink2);border:.4rem solid var(--ink2);border-radius:1.4rem;padding:.4rem 1.2rem .8rem;font-size:min(6.4rem,19cqw);font-weight:900;animation:pop .25s}
+.car .live.first,.plab.first{background:var(--gold2);color:var(--ink2)}
 @keyframes pop{from{transform:scale(1.4)}}
 .ddeck{flex:none}
 .ddeck h3{display:flex;align-items:center;gap:1.6rem;font-size:3.8rem;font-weight:800;margin-bottom:1.2rem!important}
@@ -225,10 +232,12 @@ body.route-display main{max-width:none;padding:0}
 :fullscreen .fsbtn:not(:hover):not(:focus-visible){opacity:0}
 /* phone check-in */
 body.route-join main{max-width:560px;padding:0 0 40px}
-.jhead{background:var(--navy);color:#fff;padding:16px;display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px}
+body.route-join{background:var(--navy)}
+.jhead{color:#fff;padding:16px 18px 13px;font-weight:900;font-size:25px;font-stretch:80%;border-bottom:5px solid var(--gold)}
+body.route-join .card{border:0}
 .jwrap{padding:14px}
-.sideways{display:flex;align-items:center;gap:12px;background:#fff6d9;border:2px solid #f5c542;border-radius:12px;padding:10px 12px;margin:0 0 10px}
-.sideways b{display:block;font-size:19px}.sideways span{font-size:14px;color:#5a4a1a}
+.sideways{display:flex;align-items:center;gap:12px;background:#fff4cf;border:2px solid #e8b51d;border-radius:14px;padding:10px 12px;margin:0 0 10px}
+.sideways b{display:block;font-size:19px}.sideways span{font-size:15px;color:#4a3a08}
 .rot{display:inline-block;font-size:34px;animation:turn 2.4s ease-in-out infinite}
 @keyframes turn{0%,25%{transform:rotate(0)}50%,85%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
 .msg.warn{background:#fff1c7;color:#6b4e00;border-radius:10px;padding:8px 10px;font-size:15px;text-align:left}
@@ -238,12 +247,13 @@ body.route-join main{max-width:560px;padding:0 0 40px}
 .jphoto img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
 .jphoto .hintc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .jphoto .re{position:absolute;right:10px;bottom:10px;background:rgba(0,0,0,.6);color:#fff;padding:6px 12px;border-radius:10px;font-weight:700}
-.status{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);margin:0 0 12px}
+.status{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;color:#fff;margin:0 4px 12px}
 .dot{width:10px;height:10px;border-radius:50%;background:#c3c9d6;flex:none}
-.dot.ok{background:var(--ok)}.dot.wait{background:var(--gold);animation:pulse 1s infinite alternate}.dot.bad{background:var(--red)}
+.dot.ok{background:#5fe08f}.dot.wait{background:var(--gold);animation:pulse 1s infinite alternate}.dot.bad{background:#ff8f87}
 @keyframes pulse{to{opacity:.3}}
 .done{text-align:center}
-.done .bignum{font-size:84px;font-weight:900;color:var(--navy2);line-height:1}
+.okmark{width:64px;height:64px;margin:0 auto 10px;border-radius:50%;background:var(--gold);color:var(--ink2);font-size:38px;font-weight:900;display:flex;align-items:center;justify-content:center}
+.done .bignum{display:inline-flex;align-items:center;justify-content:center;min-width:130px;height:130px;margin:8px 0;border:6px solid #111;border-radius:65px;font-size:68px;font-weight:900;color:#111;line-height:1}
 .mine{display:flex;gap:10px;align-items:center;border:2px solid var(--line);border-radius:12px;padding:8px;margin-bottom:8px;background:#fff}
 .mine img,.mine .ph2{width:72px;height:54px;object-fit:cover;border-radius:8px;background:#dfe5f0;display:flex;align-items:center;justify-content:center;flex:none}
 .mine div{flex:1;min-width:0}
@@ -251,13 +261,13 @@ body.route-join main{max-width:560px;padding:0 0 40px}
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><span class="flagstrip"></span><span id="brandName">Pinewood Derby</span></div>
+  <div class="brand"><span id="brandName">Pinewood Derby</span></div>
   <nav class="nav">
-    <a href="#checkin" data-r="checkin">📷 Check-in</a>
-    <a href="#race" data-r="race">🏁 Race</a>
-    <a href="#standings" data-r="standings">🏆 Standings</a>
-    <a href="#display" data-r="display" target="_blank" title="Opens in a new window for the projector/TV">📺 Big Screen</a>
-    <a href="#setup" data-r="setup">⚙️ Setup</a>
+    <a href="#checkin" data-r="checkin">Check-in</a>
+    <a href="#race" data-r="race">Race</a>
+    <a href="#standings" data-r="standings">Standings</a>
+    <a href="#display" data-r="display" target="_blank" title="Opens in a new window for the projector/TV">Big Screen</a>
+    <a href="#setup" data-r="setup">Setup</a>
   </nav>
 </header>
 <main id="app"></main>
@@ -652,7 +662,7 @@ function setHostStatus(s, broadcast = true) {
   hostStatus = s; if (broadcast) bc.postMessage({ type: 'fbhost', status: s });
   $$('[data-hoststatus]').forEach(el => el.innerHTML = hostStatusHtml());
 }
-const hostStatusHtml = () => `<span class="pill ${hostStatus === 'ready' ? 'ok' : hostStatus === 'off' || hostStatus === 'nosetup' ? '' : hostStatus === 'connecting' ? 'gold' : 'bad'}">${hostStatus === 'ready' ? '🟢 ' : ''}${HOST_TEXT[hostStatus]}</span>`;
+const hostStatusHtml = () => `<span class="pill ${hostStatus === 'ready' ? 'ok' : hostStatus === 'off' || hostStatus === 'nosetup' ? '' : hostStatus === 'connecting' ? 'gold' : 'bad'}">${HOST_TEXT[hostStatus]}</span>`;
 function initHosting() {
   // only one window on this computer collects check-ins; another takes over if it closes.
   // (The lock and message names differ from the old PeerJS version's, so a leftover old window can't block this one.)
@@ -776,18 +786,18 @@ function viewCheckin() {
   app.innerHTML = `
   <div class="checkin">
     <section class="card">
-      <h2 id="fTitle">🏁 Check in your car!</h2>
+      <h2 id="fTitle">Check in your car!</h2>
       <div class="sideways"><span class="rot">📱</span><div><b>Take the picture sideways</b><span>Hold the tablet or phone the long way, with the whole car side-on in the frame.</span></div></div>
       <div class="cam" id="cam"><div class="hintc"><div>📷</div>Take a picture of your car</div></div>
       <div class="cam-btns">
-        <button class="btn big primary" id="bCam">📷 Start camera</button>
-        <button class="btn big gold" id="bSnap" hidden>📸 Snap!</button>
-        <button class="btn" id="bRetake" hidden>↺ Retake</button>
-        <button class="btn" id="bFlip" hidden>🔄 Flip camera</button>
-        <label class="btn" style="margin:0">🖼️ Choose photo<input type="file" accept="image/*" id="fFile" hidden></label>
+        <button class="btn big primary" id="bCam">Start camera</button>
+        <button class="btn big gold" id="bSnap" hidden>Snap!</button>
+        <button class="btn" id="bRetake" hidden>Retake</button>
+        <button class="btn" id="bFlip" hidden>Flip camera</button>
+        <label class="btn" style="margin:0">Choose photo<input type="file" accept="image/*" id="fFile" hidden></label>
       </div>
       <label for="fName">What's your car's name?</label>
-      <div class="namebox"><input id="fName" maxlength="32" placeholder="Thunder Pickle" autocomplete="off"><button class="btn" id="bIdea" title="Give me an idea">🎲</button></div>
+      <div class="namebox"><input id="fName" maxlength="32" placeholder="Thunder Pickle" autocomplete="off"><button class="btn" id="bIdea" title="Give me an idea">Idea</button></div>
       <label for="fRacer">Racer's name</label>
       <input id="fRacer" maxlength="40" autocomplete="off" placeholder="First name &amp; last initial">
       <div class="row">
@@ -795,7 +805,7 @@ function viewCheckin() {
         <div><label for="fNum">Car #</label><input id="fNum" type="number" min="1"></div>
       </div>
       <label>Car color</label><div id="fColor">${swatchesHtml('')}</div>
-      <div style="margin-top:16px"><button class="btn huge primary" id="bSave">Register my car! 🏁</button></div>
+      <div style="margin-top:16px"><button class="btn huge primary" id="bSave">Register my car!</button></div>
       <div style="margin-top:8px;display:flex;gap:8px" id="editBtns" hidden>
         <button class="btn" id="bCancel">Cancel</button><span style="flex:1"></span>
         <button class="btn" id="bWd"></button><button class="btn danger" id="bDel">Delete</button>
@@ -804,13 +814,13 @@ function viewCheckin() {
     </section>
     <div>
       <section class="card" id="phoneCard">
-        <h2>📱 Check in from your phone</h2>
+        <h2>Check in from your phone</h2>
         <div class="qrbox"><div class="qr" id="qr"></div>
           <div style="flex:1;min-width:220px">
             <p style="margin-top:0">Families can scan this code to take a photo and name their car on their own phone. The car shows up here with a number.</p>
             <div data-hoststatus>${hostStatusHtml()}</div>
             <p class="linkbox" id="jl"></p>
-            <button class="btn" id="bCopy">📋 Copy link</button>
+            <button class="btn" id="bCopy">Copy link</button>
           </div></div>
       </section>
       <div id="infoCard">${raceInfoHtml(S.settings)}</div>
@@ -820,7 +830,7 @@ function viewCheckin() {
   let shownUrl = '';
   const phoneCard = () => { $('#phoneCard').hidden = !phonesOn(); if (shownUrl !== joinUrl()) { shownUrl = joinUrl(); $('#jl').textContent = shownUrl; qrInto($('#qr'), shownUrl); } };
   phoneCard();
-  $('#bCopy').onclick = async () => { try { await navigator.clipboard.writeText(joinUrl()); $('#bCopy').textContent = '✅ Copied'; } catch { prompt('Copy this link:', joinUrl()); } };
+  $('#bCopy').onclick = async () => { try { await navigator.clipboard.writeText(joinUrl()); $('#bCopy').textContent = 'Copied'; } catch { prompt('Copy this link:', joinUrl()); } };
   let stream = null, facing = 'environment', shot = null, editing = null, color = '';
   const cam = $('#cam');
   const setColor = v => { color = v; $$('[data-color]', $('#fColor')).forEach(x => x.classList.toggle('on', x.dataset.color === v)); };
@@ -841,7 +851,7 @@ function viewCheckin() {
   function resetForm() {
     editing = null; shot = null; $('#fName').value = ''; $('#fRacer').value = ''; setColor(''); // keep den for the next kid in line
     $('#fNum').value = nextFreeNum();
-    $('#fTitle').textContent = '🏁 Check in your car!'; $('#bSave').textContent = 'Register my car! 🏁'; $('#editBtns').hidden = true;
+    $('#fTitle').textContent = 'Check in your car!'; $('#bSave').textContent = 'Register my car!'; $('#editBtns').hidden = true;
     if (stream) { showCam('<video playsinline muted autoplay></video>'); $('video', cam).srcObject = stream; } else showCam('<div class="hintc"><div>📷</div>Take a picture of your car</div>');
     btns();
   }
@@ -855,7 +865,7 @@ function viewCheckin() {
   $('#bSave').onclick = async () => {
     const name = $('#fName').value.trim(), racer = $('#fRacer').value.trim(), den = $('#fDen').value, num = parseInt($('#fNum').value, 10);
     const msg = $('#msg');
-    if (!name) { msg.textContent = '✏️ Give your car a name!'; $('#fName').focus(); return; }
+    if (!name) { msg.textContent = 'Give your car a name!'; $('#fName').focus(); return; }
     if (!num || num < 1) { msg.textContent = 'Car # needs to be a number.'; return; }
     if (S.cars.some(c => c.num === num && c.id !== editing)) { msg.textContent = `Car #${num} is already taken.`; return; }
     let car = editing && carById(editing);
@@ -866,7 +876,7 @@ function viewCheckin() {
     S.nextNum = Math.max(S.nextNum, num + 1);
     if (shot) await setPhoto(car.id, shot);
     await save();
-    msg.innerHTML = editing ? `✅ Updated ${esc(name)}` : `🎉 ${esc(name)} is registered as car #${num}!`;
+    msg.innerHTML = editing ? `Updated ${esc(name)}` : `${esc(name)} is registered as car #${num}!`;
     resetForm(); renderList();
   };
   $('#bDel').onclick = async () => {
@@ -879,8 +889,8 @@ function viewCheckin() {
   function edit(id) {
     const c = carById(id); editing = id; shot = null;
     $('#fName').value = c.name; $('#fRacer').value = c.racer || ''; $('#fDen').value = c.den || ''; $('#fNum').value = c.num; setColor(c.color || '');
-    $('#fTitle').textContent = `✏️ Editing car #${c.num}`; $('#bSave').textContent = 'Save changes';
-    $('#editBtns').hidden = false; $('#bWd').textContent = c.withdrawn ? '↩ Un-withdraw' : '🚫 Withdraw';
+    $('#fTitle').textContent = `Editing car #${c.num}`; $('#bSave').textContent = 'Save changes';
+    $('#editBtns').hidden = false; $('#bWd').textContent = c.withdrawn ? 'Un-withdraw' : 'Withdraw';
     showCam(photos.get(id) ? `<img src="${photos.get(id)}" alt="">` : '<div class="hintc"><div>📷</div>No picture yet</div>');
     $('#bSnap').hidden = true; $('#bRetake').hidden = false; $('#bCam').hidden = !!stream; $('#bFlip').hidden = true;
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -888,7 +898,7 @@ function viewCheckin() {
   function renderList() {
     $('#count').textContent = S.cars.filter(c => !c.withdrawn).length;
     const cars = [...S.cars].sort((a, b) => b.num - a.num);
-    $('#list').innerHTML = cars.length ? cars.map(c => `<div class="carc ${c.withdrawn ? 'wd' : ''} ${divOf(c)} ${colorOf(c) ? 'colored' : ''}" style="${ccVars(c)}" data-id="${c.id}">${pimg(c.id)}<span class="num">#${c.num}</span>${c.phone ? '<span class="tag" title="Checked in from a phone">📱</span>' : ''}
+    $('#list').innerHTML = cars.length ? cars.map(c => `<div class="carc ${c.withdrawn ? 'wd' : ''} ${divOf(c)} ${colorOf(c) ? 'colored' : ''}" style="${ccVars(c)}" data-id="${c.id}">${pimg(c.id)}<i class="cno">${c.num}</i>${c.phone ? '<span class="tag" title="Checked in from a phone">Phone</span>' : ''}
       <div class="cn">${bigName(c)}</div><div class="rn">${subLine(c, esc(c.den), c.withdrawn && 'withdrawn')}</div></div>`).join('')
       : '<p class="muted">No cars yet. Be the first!</p>';
     $$('.carc', $('#list')).forEach(el => el.onclick = () => edit(el.dataset.id));
@@ -945,15 +955,15 @@ function viewJoin(code) {
     if (screen === 'done') {
       const c = lastSaved;
       $('#jbody').innerHTML = `<div class="card done">
-        <div style="font-size:48px">🎉</div><h2>You're checked in!</h2>
+        <div class="okmark" aria-hidden="true">✓</div><h2>You're checked in!</h2>
         ${c.photo ? `<img src="${c.photo}" style="width:100%;border-radius:12px;${colorOf(c) ? `border:6px solid ${colorOf(c).hex}` : ''}" alt="">` : ''}
-        <p style="font-size:22px;font-weight:800;margin:12px 0 4px">${esc(c.name)}</p>
-        <p class="muted" style="margin:0 0 12px">${esc(c.racer)}${c.den ? ' · ' + esc(c.den) : ''}</p>
-        ${c.num ? `<div class="muted">Your car number is</div><div class="bignum">#${c.num}</div>
+        <p style="font-size:32px;font-stretch:80%;line-height:1.1;font-weight:800;margin:12px 0 4px">${esc(c.racer)}</p>
+        <p style="font-size:18px;margin:0 0 12px">${esc(c.name)}${c.den ? ' · ' + esc(c.den) : ''}</p>
+        ${c.num ? `<div class="muted">Your car number is</div><div class="bignum">${c.num}</div>
         <p>Show this to the check-in table when you drop off your car.</p>`
         : `<div class="banner">Your car number will show up here once the race computer picks up your check-in. You can close this page and scan the code again later.</div>`}
-        <button class="btn huge primary" id="jAnother">➕ Check in another car</button>
-        <p><button class="btn" id="jEditLast">✏️ Fix something</button></p></div>`;
+        <button class="btn huge primary" id="jAnother">Check in another car</button>
+        <p><button class="btn" id="jEditLast">Fix something</button></p></div>`;
       $('#jAnother').onclick = () => { editing = null; photo = null; color = ''; screen = 'form'; render(); };
       $('#jEditLast').onclick = () => startEdit(c.id);
       return;
@@ -963,24 +973,24 @@ function viewJoin(code) {
     $('#jbody').innerHTML = `
       <div id="jmine"></div>
       <div class="card">
-        <h2>${e ? `✏️ Edit ${e.num ? 'car #' + e.num : 'your car'}` : list.length ? '➕ Check in another car' : '🏁 Check in your car!'}</h2>
+        <h2>${e ? `Edit ${e.num ? 'car #' + e.num : 'your car'}` : list.length ? 'Check in another car' : 'Check in your car!'}</h2>
         <div class="sideways"><span class="rot">📱</span><div><b>Turn your phone sideways</b><span>Hold it the long way so the whole car fits in the picture.</span></div></div>
         <label class="jphoto" for="jFile" id="jPhoto"></label>
         <input type="file" accept="image/*" capture="environment" id="jFile" hidden>
         <div class="msg warn" id="jtall" hidden>That picture was taken tall, so the ends of the car may be cut off. Turn your phone sideways and tap the picture to retake it.</div>
         <label for="jName">What's your car's name?</label>
-        <div class="namebox"><input id="jName" maxlength="32" placeholder="Thunder Pickle" autocomplete="off" value="${esc(e?.name)}"><button class="btn" id="jIdea" type="button">🎲</button></div>
+        <div class="namebox"><input id="jName" maxlength="32" placeholder="Thunder Pickle" autocomplete="off" value="${esc(e?.name)}"><button class="btn" id="jIdea" type="button">Idea</button></div>
         <label for="jRacer">Racer's name</label>
         <input id="jRacer" maxlength="40" autocomplete="off" placeholder="First name &amp; last initial" value="${esc(e?.racer)}">
         <label for="jDen">Den / division</label>
         <select id="jDen"><option value="">Choose…</option>${DENS.map(d => `<option ${e?.den === d ? 'selected' : ''}>${d}</option>`).join('')}</select>
         <label>Pick your car's color</label><div id="jColor">${swatchesHtml(color)}</div>
-        <div style="margin-top:18px"><button class="btn huge primary" id="jSend">${e ? 'Save changes' : 'Check in! 🏁'}</button></div>
+        <div style="margin-top:18px"><button class="btn huge primary" id="jSend">${e ? 'Save changes' : 'Check in!'}</button></div>
         ${e ? '<p style="text-align:center"><button class="btn" id="jCancel">Cancel</button></p>' : ''}
         <div class="msg" id="jmsg"></div>
       </div>`;
     if (e && photo == null) photo = e.photo || null;
-    const showPhoto = () => { $('#jPhoto').innerHTML = photo ? `<img src="${photo}" alt=""><span class="re">📸 Retake</span>` : `<div class="hintc"><div class="rot">📱</div>Turn your phone sideways, then tap to take a picture of your car</div>`; };
+    const showPhoto = () => { $('#jPhoto').innerHTML = photo ? `<img src="${photo}" alt=""><span class="re">Retake</span>` : `<div class="hintc"><div class="rot">📱</div>Turn your phone sideways, then tap to take a picture of your car</div>`; };
     showPhoto();
     $('#jFile').onchange = async ev => { const f = ev.target.files[0]; ev.target.value = ''; if (!f) return; try { photo = await fileToJpeg(f); showPhoto(); $('#jmsg').textContent = ''; $('#jtall').hidden = !fileToJpeg.tall; } catch { $('#jmsg').textContent = 'Couldn’t read that picture. Try again.'; } };
     $('#jIdea').onclick = () => { $('#jName').value = IDEAS[Math.floor(Math.random() * IDEAS.length)]; };
@@ -993,14 +1003,14 @@ function viewJoin(code) {
   function showMine() {
     const el = $('#jmine'), list = mine(); if (!el) return;
     el.innerHTML = list.length && !editing ? `<div class="card"><h2>Your cars</h2>${list.map(c => `<div class="mine">${c.photo ? `<img src="${c.photo}" alt="">` : '<span class="ph2">🏎️</span>'}
-      <div><b>${c.num ? '#' + c.num + ' ' : ''}${esc(c.name)}</b><div class="muted small">${esc(c.racer)}${c.den ? ' · ' + esc(c.den) : ''}${c.num ? '' : ' · number coming soon'}</div></div><button class="btn" data-edit="${c.id}">Edit</button></div>`).join('')}</div>` : '';
+      <div><b>${c.num ? '#' + c.num + ' ' : ''}${esc(c.racer)}</b><div class="muted small">${esc(c.name)}${c.den ? ' · ' + esc(c.den) : ''}${c.num ? '' : ' · number coming soon'}</div></div><button class="btn" data-edit="${c.id}">Edit</button></div>`).join('')}</div>` : '';
     $$('[data-edit]', el).forEach(b => b.onclick = () => startEdit(b.dataset.edit));
   }
   function startEdit(id) { editing = id; photo = null; color = null; screen = 'form'; render(); window.scrollTo(0, 0); }
   async function submit() {
     const name = $('#jName').value.trim(), racer = $('#jRacer').value.trim(), den = $('#jDen').value, msg = $('#jmsg'), btn = $('#jSend');
-    if (!photo) { msg.textContent = '📸 Take a picture of your car first!'; return; }
-    if (!name) { msg.textContent = '✏️ Give your car a name!'; $('#jName').focus(); return; }
+    if (!photo) { msg.textContent = 'Take a picture of your car first!'; return; }
+    if (!name) { msg.textContent = 'Give your car a name!'; $('#jName').focus(); return; }
     if (!racer) { msg.textContent = 'Who’s the racer?'; $('#jRacer').focus(); return; }
     if (!den) { msg.textContent = 'Pick a den or division.'; return; }
     const why = !phoneSetUp() ? 'This page is out of date. Refresh it and try again.' : gone ? GONE : closed ? CLOSED : '';
@@ -1020,7 +1030,7 @@ function viewJoin(code) {
       btn.disabled = false;
     }
   }
-  app.innerHTML = `<div class="jhead"><span class="flagstrip"></span><span id="jtitle">Pinewood Derby</span></div>
+  app.innerHTML = `<div class="jhead"><span id="jtitle">Pinewood Derby</span></div>
     <div class="jwrap"><p class="status" id="jstatus"></p><div id="jbody"></div><div id="jinfo">${raceInfoHtml(null)}</div></div>`;
   document.title = 'Car check-in – Pinewood Derby';
   render(); connect();
@@ -1041,9 +1051,9 @@ function viewRace() {
       <p><b>${n}</b> cars checked in${nO ? ` (${nS} Scout, ${nO} Outlaw)` : ''} · <b>${L}</b> lanes · <b>${(nS && Math.max(nS, L)) + (nO && Math.max(nO, L))}</b> heats${nO ? ` (${nO && Math.max(nO, L)} of them Outlaw heats)` : ''}</p>
       ${nS && nS < L ? '<p class="banner">Fewer Scout cars than lanes, so some lanes will be empty each heat.</p>' : ''}
       <p>Every car races <b>${L} times, once in every lane</b>, so no one gets stuck on a fast or slow lane. Cars are spread out so nobody races back-to-back, and they face as many different opponents as possible.
-      ${nO ? 'Outlaw cars race each other in their own Outlaw heats, spread through the night. Empty lanes in those heats get Scout cars as exhibition runs, just for fun; those runs don’t count for anyone. Outlaws don’t qualify for the finals.' : ''}</p>
+      ${nO ? 'Outlaw cars race each other in their own Outlaw heats, spread through the night. Empty lanes in those heats get Scout cars running just for fun; those runs don’t count for anyone. Outlaws don’t qualify for the finals.' : ''}</p>
       <p class="muted small">Check in everyone you can before building. Late arrivals can still be added later.</p>
-      <button class="btn big primary" id="bBuild" ${active.length < 2 ? 'disabled' : ''}>Build schedule 🏁</button></div>`;
+      <button class="btn big primary" id="bBuild" ${active.length < 2 ? 'disabled' : ''}>Build schedule</button></div>`;
     $('#bBuild').onclick = async () => { S.heats = buildPrelims(); S.skipFinals = {}; delete S.lateUndo; selHeatId = null; await save(); viewRace(); };
     return;
   }
@@ -1056,20 +1066,20 @@ function viewRace() {
   let html = '';
   const late = DIVS.flatMap(d => unscheduled(d));
   if (S.lateUndo && S.heats.filter(x => x.done).length === S.lateUndo.done)
-    html += `<div class="banner">Late cars were mixed into the remaining heats. <button class="btn" data-undolate>↩ Undo</button> <span class="muted small">Puts the schedule back exactly as it was. Available until the next heat is saved.</span></div>`;
+    html += `<div class="banner">Late cars were mixed into the remaining heats. <button class="btn" data-undolate>Undo</button> <span class="muted small">Puts the schedule back exactly as it was. Available until the next heat is saved.</span></div>`;
   if (late.length && !phaseHeats('final').length) {
     html += `<div class="banner"><b>${late.length} car${late.length > 1 ? 's' : ''} not in the schedule:</b> ${late.map(c => '#' + c.num + ' ' + bigName(c) + (divOf(c) === 'outlaw' ? ' (Outlaw)' : '')).join(', ')}.<br>
-      <button class="btn" data-late style="margin-top:8px">➕ Mix late cars into the remaining heats</button>
+      <button class="btn" data-late style="margin-top:8px">Mix late cars into the remaining heats</button>
       <span class="muted small">The heats that haven't run yet are re-planned so every car, late or not, gets one run in each lane. Each late car adds about one heat. Do this between heats.</span>
-      ${prel.some(x => x.done) ? '' : `<br><button class="btn" data-rebuild style="margin-top:8px">🔁 Rebuild whole schedule instead (nothing has raced yet)</button>`}</div>`;
+      ${prel.some(x => x.done) ? '' : `<br><button class="btn" data-rebuild style="margin-top:8px">Rebuild whole schedule instead (nothing has raced yet)</button>`}</div>`;
   }
   const oh = hdiv(h) === 'outlaw';
-  html += `<section class="card ${oh ? 'outlawheat' : ''}">${oh ? '<div class="obanner">🤠 OUTLAW HEAT <span>Scout cars in this heat are exhibition runs, just for fun. They don’t count.</span></div>' : ''}<div class="heat-head">
+  html += `<section class="card heat ${oh ? 'outlawheat' : ''}"><div class="heat-head">
       <button class="btn" id="bPrev" ${idx <= 0 ? 'disabled' : ''}>◀</button>
-      <h2>${heatLabel(h)}</h2>
+      <h2>${screenLabel(h)}</h2>
       ${h.phase === 'final' ? '<span class="pill gold">FINALS</span>' : ''}
-      ${h.done ? '<span class="pill ok">✓ Done</span>' : h === q[0] ? '<span class="pill live">● Now racing</span>' : '<span class="pill">Upcoming</span>'}
-      <span style="flex:1"></span>
+      ${h.done ? '<span class="pill ok">Done</span>' : h === q[0] ? '<span class="pill live">Now racing</span>' : '<span class="pill">Upcoming</span>'}
+      ${oh ? '<b class="onote">Scout cars run just for fun and don’t count</b>' : ''}<span style="flex:1"></span>
       ${h !== q[0] && q[0] ? '<button class="btn" id="bNow">Jump to current heat</button>' : ''}
       <button class="btn" id="bNext" ${idx >= S.heats.length - 1 ? 'disabled' : ''}>▶</button></div>
     <div class="lanes" style="--n:${h.lanes.length}">
@@ -1080,16 +1090,16 @@ function viewRace() {
       const ctl = mode === 'time'
         ? `<input type="number" step="0.001" min="0" inputmode="decimal" placeholder="sec" data-t="${i}" value="${res[i] != null && res[i] !== 'DNF' ? res[i] : ''}" ${res[i] === 'DNF' ? 'disabled' : ''}><button class="btn" data-dnf="${i}">${res[i] === 'DNF' ? 'Undo' : 'DNF'}</button>`
         : `<select data-p="${i}"><option value="">Place…</option>${h.lanes.map((_, k) => `<option value="${k + 1}" ${p === k + 1 ? 'selected' : ''}>${ord(k + 1)}</option>`).join('')}</select>`;
-      return `<div class="lane ${mode === 'place' ? 'tap' : ''} ${colorOf(c) ? 'colored' : ''}" style="${ccVars(c)}" data-lane="${i}">
-        <div class="lh">Lane ${i + 1}</div>${pimg(cid)}
+      return `<div class="lane ${h.exhib?.[i] ? 'fun' : ''} ${mode === 'place' ? 'tap' : ''} ${colorOf(c) ? 'colored' : ''}" style="${ccVars(c)}" data-lane="${i}">
+        <div class="lh"><span>Lane ${i + 1}</span><i class="cno">${c.num}</i></div>${pimg(cid)}
         ${p != null ? `<div class="badge ${p <= 3 ? 'p' + p : ''}">${res[i] === 'DNF' ? 'DNF' : ord(p)}</div>` : ''}
-        <div class="cn">#${c.num} ${bigName(c)}</div><div class="rn">${subLine(c, divOf(c) === 'outlaw' ? '<span class="pill outlaw">Outlaw</span>' : esc(c.den), h.exhib?.[i] && '<span class="pill gold">Exhibition</span>')}</div>
+        <div class="cn">${bigName(c)}</div><div class="rn">${subLine(c, divOf(c) === 'outlaw' ? '<span class="pill outlaw">Outlaw</span>' : esc(c.den), h.exhib?.[i] && '<span class="pill fun">Just for fun</span>')}</div>
         <div class="ctl">${ctl}</div></div>`;
     }).join('')}</div>
     <div class="heat-actions">
       <button class="btn" id="bClear">Clear</button><span class="sp"></span>
       <span class="muted small" id="err"></span>
-      <button class="btn big primary" id="bSave">${h.done ? 'Update results' : 'Save results ▶'}</button>
+      <button class="btn big primary" id="bSave">${h.done ? 'Update results' : 'Save results'}</button>
     </div>
     <p class="muted small" style="margin:10px 0 0">${mode === 'time' ? 'Type each lane’s time in seconds, then Save (Enter).' : 'Tap the cars in the order they cross the finish line, or press lane numbers on the keyboard (1, 2, 3…). Use the drop-downs for a tie. Enter saves.'}</p>
   </section>`;
@@ -1100,20 +1110,20 @@ function viewRace() {
       const st = standings('prelim', d).filter(r => !r.car.withdrawn);
       const K = Math.max(1, Math.min(S.settings.finalists, st.length));
       const tie = st[K] && st[K].rank === st[K - 1]?.rank;
-      html += `<section class="card"><h2>🏆 Preliminary heats complete!</h2>
+      html += `<section class="card"><h2>Preliminary heats complete!</h2>
         <div class="row" style="align-items:end;max-width:640px"><div><label>Finalists</label><input type="number" data-k="${d}" min="2" max="${st.length}" value="${K}"></div>
         <div><button class="btn big gold" data-finals="${d}" ${st.length < 2 ? 'disabled' : ''}>Start ${dn}finals</button></div>
         <div><button class="btn" data-skip="${d}">No finals (prelims decide)</button></div></div>
-        ${tie ? `<p class="banner" style="margin-top:12px">⚠️ There's a tie at the cutoff: ${st.filter(r => r.rank === st[K - 1].rank).map(r => '#' + r.car.num).join(', ')}. Consider raising the number of finalists.</p>` : ''}
+        ${tie ? `<p class="banner" style="margin-top:12px">There's a tie at the cutoff: ${st.filter(r => r.rank === st[K - 1].rank).map(r => '#' + r.car.num).join(', ')}. Consider raising the number of finalists.</p>` : ''}
         <p class="muted">Finalists race again, once in each lane, with scores starting fresh.${multiDiv() ? ' Outlaw cars don’t qualify.' : ''}</p>
         <ol>${st.slice(0, K).map(r => `<li>#${r.car.num} <b>${bigName(r.car)}</b> ${r.car.racer ? `(${esc(r.car.name)})` : ''} <span class="muted">${scoreText(r)}</span></li>`).join('')}</ol></section>`;
     }
     if (divFinished(d)) {
       const w = finalRanking(d)[0], ties = podiumTies(d);
       const tieTxt = g => `${ord(g[0].rank)} place: ${g.map(r => '#' + r.car.num + ' ' + bigName(r.car)).join(', ')}`;
-      if (w) html += `<section class="card"><h2>🏆 ${dn}${f.length ? 'finals' : 'racing'} complete!</h2>
+      if (w) html += `<section class="card"><h2>${dn}${f.length ? 'finals' : 'racing'} complete!</h2>
         ${ties.length ? `<div class="banner"><b>Still tied after every tiebreak</b> (1st places, head to head${d === 'scout' && f.length ? ', preliminary score' : ''}${phaseHeats(f.length && d === 'scout' ? 'final' : 'prelim', d).some(x => x.runoff) ? ', run-off' : ''}):<br>${ties.map(tieTxt).join('<br>')}<br>
-          <button class="btn gold" data-runoff="${d}" style="margin-top:8px">🏁 Add a run-off</button> <span class="muted small">One heat: two tied cars race in lanes 2 and 3 (three in lanes 1–3), with a coin flip for lanes. The Big Screen waits to show the winners.</span></div>`
+          <button class="btn gold" data-runoff="${d}" style="margin-top:8px">Add a run-off</button> <span class="muted small">One heat: two tied cars race in lanes 2 and 3 (three in lanes 1–3), with a coin flip for lanes. The Big Screen waits to show the winners.</span></div>`
         : `<p style="font-size:20px">Champion: <b>#${w.car.num} ${bigName(w.car)}</b> ${w.car.racer ? `(${esc(w.car.name)})` : ''}</p>`}
         ${d === 'scout' && S.skipFinals.scout && !f.length ? `<button class="btn" data-unskip="${d}">Run finals after all</button>` : ''}
         <p>See <a href="#standings">Standings</a> for full results.</p></section>`;
@@ -1122,13 +1132,13 @@ function viewRace() {
 
   html += `<section class="card"><h2>All heats</h2><div style="overflow-x:auto"><table><thead><tr><th>Heat</th>${[...Array(L)].map((_, i) => `<th>Lane ${i + 1}</th>`).join('')}<th></th></tr></thead><tbody>
     ${S.heats.map(x => { const pl = x.done ? heatPlaces(x) : [];
-      return `<tr class="click ${x.id === selHeatId ? 'sel' : ''} ${hdiv(x) === 'outlaw' ? 'orow' : ''}" data-h="${x.id}"><td><b>${hdiv(x) === 'outlaw' ? '🤠 O' : x.phase === 'final' ? 'F' : ''}${phaseHeats(x.phase, hdiv(x)).indexOf(x) + 1}</b></td>
+      return `<tr class="click ${x.id === selHeatId ? 'sel' : ''} ${hdiv(x) === 'outlaw' ? 'orow' : ''}" data-h="${x.id}"><td><b>${hdiv(x) === 'outlaw' ? 'Outlaw ' : x.phase === 'final' ? 'Finals ' : ''}${phaseHeats(x.phase, hdiv(x)).indexOf(x) + 1}</b></td>
       ${x.lanes.map((cid, i) => { const c = carById(cid); return `<td>${c ? `<span class="lc" title="${bigName(c)}" style="${c.withdrawn ? 'text-decoration:line-through' : ''}${x.exhib?.[i] ? ';font-style:italic' : ''}">#${c.num}${pl[i] ? `<sup> ${ord(pl[i])}</sup>` : ''}</span>` : '<span class="muted">—</span>'}</td>`; }).join('')}
       <td>${x.done ? '<span class="pill ok">✓</span>' : x === q[0] ? '<span class="pill live">now</span>' : x === q[1] ? '<span class="pill">on deck</span>' : ''}</td></tr>`; }).join('')}
     </tbody></table></div>
-    <p class="muted small">🤠 O = Outlaw heat · F = Finals · <i>italic</i> = exhibition run (doesn’t count)</p>
+    <p class="muted small"><i>Italic</i> = running just for fun (doesn’t count)</p>
     <details style="margin-top:16px"><summary>Schedule tools</summary><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
-      <button class="btn danger" data-rebuild>🔁 Rebuild schedule (erases ALL results)</button>
+      <button class="btn danger" data-rebuild>Rebuild schedule (erases ALL results)</button>
       ${phaseHeats('final').length ? '<button class="btn danger" data-nofinals>Cancel finals (erases finals results)</button>' : ''}
     </div></details></section>`;
   app.innerHTML = html;
@@ -1224,7 +1234,7 @@ function viewStandings() {
   if (!tabs.some(t => t[0] === stTab)) stTab = tabs[0][0];
   const table = (rows, showRank = true) => rows.length ? `<div style="overflow-x:auto"><table><thead><tr><th>#</th><th></th><th>Racer</th><th>Car</th><th>Den</th><th>Runs</th>
      ${timeMode ? '<th>Avg time</th><th>Best</th>' : '<th>Points</th><th>Avg per heat</th><th>1st places</th>'}</tr></thead><tbody>
-     ${rows.map((r, i) => `<tr><td class="rank">${showRank ? r.rank : i + 1}</td><td>${pimg(r.car.id, 'thumb')}</td><td><b>#${r.car.num} ${bigName(r.car)}</b>${r.car.withdrawn ? ' <span class="pill">withdrawn</span>' : ''}</td>
+     ${rows.map((r, i) => `<tr><td class="rank">${showRank ? r.rank : i + 1}</td><td>${pimg(r.car.id, 'thumb')}</td><td><span class="racer" style="${ccVars(r.car)}"><i class="cno">${r.car.num}</i><b>${bigName(r.car)}</b></span>${r.car.withdrawn ? ' <span class="pill">withdrawn</span>' : ''}</td>
       <td>${esc(r.car.name)}</td><td>${esc(r.car.den)}</td><td>${r.runs}</td>
       ${timeMode ? `<td>${r.avgTime?.toFixed(3) ?? ''}</td><td>${r.best?.toFixed(3) ?? '—'}</td>` : `<td><b>${r.pts}</b></td><td>${r.avgPts.toFixed(2)}</td><td>${r.firsts}</td>`}</tr>`).join('')}
      </tbody></table></div>` : '<p class="muted">No results yet.</p>';
@@ -1236,8 +1246,8 @@ function viewStandings() {
   } else { const [ph, d] = stTab.split(':'); body = table(standings(ph, d)); }
   app.innerHTML = `<section class="card"><div class="tabs">
     ${tabs.map(([k, l]) => `<button class="btn ${stTab === k ? 'primary' : ''}" data-t="${k}">${l}</button>`).join('')}
-    <span style="flex:1"></span><button class="btn" id="bCsv">⬇ Download CSV</button></div>
-    <p class="muted small">${timeMode ? 'Ranked by average time (fastest first).' : `Points for each heat: ${[...Array(S.settings.lanes)].map((_, i) => `${ord(i + 1)} = ${S.settings.lanes - i}`).join(', ')}. Highest total wins. Ties are broken by most 1st-place finishes, then head to head, then (in the finals) the preliminary score, then a run-off.${multiDiv() ? ' Scout runs in Outlaw heats are exhibition only and don’t count.' : ''}`}</p>
+    <span style="flex:1"></span><button class="btn" id="bCsv">Download CSV</button></div>
+    <p class="muted small">${timeMode ? 'Ranked by average time (fastest first).' : `Points for each heat: ${[...Array(S.settings.lanes)].map((_, i) => `${ord(i + 1)} = ${S.settings.lanes - i}`).join(', ')}. Highest total wins. Ties are broken by most 1st-place finishes, then head to head, then (in the finals) the preliminary score, then a run-off.${multiDiv() ? ' Scout runs in Outlaw heats are just for fun and don’t count.' : ''}`}</p>
     ${body}</section>`;
   $$('[data-t]').forEach(b => b.onclick = () => { stTab = b.dataset.t; viewStandings(); });
   $('#bCsv').onclick = () => {
@@ -1278,11 +1288,11 @@ function lastSide(h) {
 function raceInfoHtml(i) {
   const L = i?.lanes, time = i?.scoring === 'time', K = i?.finalists;
   const pts = L ? [...Array(L)].map((_, k) => `${ord(k + 1)} = ${L - k}`).join(', ') : '1st place gets the most, last place gets 1';
-  return `<details class="card info" open><summary>ℹ️ How the race works</summary><ul>
+  return `<details class="card info" open><summary>How the race works</summary><ul>
     <li><b>Fair lanes:</b> every car races ${L ? `${L} times, once in each lane` : 'once in every lane'}, so no car gets stuck on a fast or slow lane. Heats are mixed up so each car meets lots of different cars.</li>
     <li><b>Scoring:</b> ${time ? 'every run is timed. The fastest average time wins.' : `each heat gives points for place (${pts}). Most points wins.`}</li>
     <li><b>Finals:</b> after every car has raced, the top ${K ? K + ' ' : ''}Scouts race again, once in each lane, with scores starting fresh. The finals decide the champion.</li>
-    <li><b>🤠 Outlaw cars</b> race each other in Outlaw heats spread through the event. They have their own standings and don’t go to the finals. Scout cars sometimes fill empty lanes in Outlaw heats just for fun; those runs don’t count.</li>
+    <li><b>Outlaw cars</b> race each other in Outlaw heats spread through the event. They have their own standings and don’t go to the finals. Scout cars sometimes fill empty lanes in Outlaw heats just for fun; those runs don’t count.</li>
     <li><b>Watch the big screen</b> to see who’s racing now, who’s on deck, each heat’s results, and the leaderboard.</li>
   </ul></details>`;
 }
@@ -1427,7 +1437,7 @@ function flashResult(heatId) {
 function viewSetup() {
   const app = $('#app'), st = S.settings, started = S.heats.length > 0, anyDone = S.heats.some(h => h.done);
   app.innerHTML = `
-  <section class="card"><h2>⚙️ Race settings</h2>
+  <section class="card"><h2>Race settings</h2>
     <div class="row">
       <div><label>Pack name</label><input id="sPack" value="${esc(st.packName)}" placeholder="Pack 123"></div>
       <div><label>Number of lanes</label><input id="sLanes" type="number" min="2" max="12" value="${st.lanes}" ${started ? 'disabled' : ''}>
@@ -1445,32 +1455,32 @@ function viewSetup() {
       <option value="dark" ${st.screenTheme === 'dark' ? 'selected' : ''}>Darker blue (best for a dark room)</option></select></div><div></div></div>
     <p class="muted small"><b>Outlaw</b> cars race each other in Outlaw heats spread through the night, with Scout cars filling empty lanes just for fun. They have their own standings and don’t qualify for the finals.</p>
   </section>
-  <section class="card"><h2>📱 Phone check-in</h2>
+  <section class="card"><h2>Phone check-in</h2>
     <label style="display:flex;gap:10px;align-items:center;font-weight:600"><input type="checkbox" id="sPhone" ${st.phoneCheckin ? 'checked' : ''} style="width:22px;height:22px"> Let families check in from their own phones</label>
     <p><span data-hoststatus>${hostStatusHtml()}</span></p>
     <p class="muted small">Phones only need internet. Families can check in ahead of time, even from home with this computer off; cars show up here and get their numbers when the app is next open.
     Check-ins pass through your Firebase project. Once this computer has a car, its name and photo are deleted online.</p>
-    <button class="btn" id="bNewCode">🔄 New check-in code</button> <span class="muted small">Use this if you move to a different computer or browser, or to stop old links from working. Check-ins still waiting on the old code are deleted.</span>
+    <button class="btn" id="bNewCode">New check-in code</button> <span class="muted small">Use this if you move to a different computer or browser, or to stop old links from working. Check-ins still waiting on the old code are deleted.</span>
   </section>
-  <section class="card"><h2>📺 Race day setup</h2>
+  <section class="card"><h2>Race day setup</h2>
     <ol>
       <li><b>Check-in:</b> families scan the QR code (on the Check-in page and on the Big Screen) to check in on their phones. You can also check cars in at the table on <a href="#checkin">Check-in</a> with this computer's camera.</li>
-      <li><b>Big screen:</b> on this computer, click <b>📺 Big Screen</b> (it opens a new window), drag it to the projector/TV, and click ⛶ Full screen in the corner.</li>
+      <li><b>Big screen:</b> on this computer, click <b>Big Screen</b> (it opens a new window), drag it to the projector/TV, and click <b>Full screen</b> in the corner.</li>
       <li><b>Race:</b> on <a href="#race">Race</a>, build the schedule, then tap the cars in finishing order after each heat. The big screen updates right away.</li>
     </ol>
     <p class="muted small">Everything is saved in this browser on this computer. The big screen must run on the <b>same computer and browser</b>.</p>
   </section>
-  <section class="card"><h2>💾 Backup &amp; data</h2>
+  <section class="card"><h2>Backup &amp; data</h2>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <button class="btn" id="bBackup">⬇ Download backup</button>
-      <label class="btn" style="margin:0">⬆ Restore backup (replace all)<input type="file" accept=".json,application/json" id="fRestore" hidden></label>
-      <label class="btn" style="margin:0">➕ Merge cars from backup<input type="file" accept=".json,application/json" id="fMerge" hidden></label>
+      <button class="btn" id="bBackup">Download backup</button>
+      <label class="btn" style="margin:0">Restore backup (replace all)<input type="file" accept=".json,application/json" id="fRestore" hidden></label>
+      <label class="btn" style="margin:0">Merge cars from backup<input type="file" accept=".json,application/json" id="fMerge" hidden></label>
     </div>
     <p class="muted small">Download a backup every so often during the race, just in case.</p>
     <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <button class="btn" id="bDemo">🧪 Add 12 demo cars (for practice)</button>
-      <button class="btn danger" id="bReset">🗑 Erase everything</button>
+      <button class="btn" id="bDemo">Add 12 demo cars (for practice)</button>
+      <button class="btn danger" id="bReset">Erase everything</button>
     </div>
   </section>`;
   const set = async (k, v) => { st[k] = v; await save(); $('#brandName').textContent = `${st.packName} Pinewood Derby`; if (['packName', 'lanes', 'scoring', 'finalists'].includes(k)) { clearTimeout(set.t); set.t = setTimeout(syncHost, 800); } };
