@@ -105,109 +105,124 @@ div.thumb{display:flex;font-size:20px;align-items:center;justify-content:center;
 .rank{font-weight:900;font-size:20px}
 .tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
 details summary{cursor:pointer;font-weight:700}
-/* display (Big Screen). Light theme by default: projectors in a lit room can't show black, so dark text on light reads best */
-body.route-display{--dbg:#eef2f8;--dcard:#ffffff;--dimg:#dde4ef;--dline:#b8c3d6;--dtext:#0a1328;--dmuted:#24314d;--dhead:#0b2f6b;--dhot:#b3261e;--dside:#ffffff;--dshade:0 .3vh 1vh rgba(10,19,40,.18);background:var(--dbg);color:var(--dtext);overflow:hidden}
-body.route-display.dark{--dbg:#0a1222;--dcard:#16213b;--dimg:#24345a;--dline:#2f4170;--dtext:#ffffff;--dmuted:#d5e0f5;--dhead:#ffc933;--dhot:#ffc933;--dside:#111c33;--dshade:none}
+/* display (Big Screen). Designed at 1920x1080 for a projector in a bright room: 1rem = 10 design pixels, scaled to the
+   window. Text is dark on white cards, or white on the blue (Scout) or rust (Outlaw) background. */
+@font-face{font-family:Archivo;src:url(lib/archivo.woff2) format('woff2');font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+html:has(body.route-display){font-size:min(100vw / 192,100vh / 108)}
+body.route-display{--sbg:#003f87;--sbar:#001f47;--obg:#8a2f0b;--obar:#4a1604;--ink2:#0b2a5b;--gold2:#fdc82f;background:var(--sbg);overflow:hidden;font-family:Archivo,'Arial Narrow',Arial,sans-serif;font-stretch:80%;line-height:1}
+body.route-display.dark{--sbg:#00214a;--sbar:#000f24;--obg:#571c05;--obar:#260a01}
 body.route-display .topbar,body.route-join .topbar{display:none}
 body.route-display main{max-width:none;padding:0}
-.disp{height:100vh;display:flex;flex-direction:column;padding:1.6vh 2vw;gap:1.6vh}
-.dh{display:flex;align-items:center;gap:1.5vw;background:var(--dhead);color:#fff;margin:-1.6vh -2vw 0;padding:1.2vh 2vw}
-body.dark .dh{background:#0b2f6b}
-.dh .ck{width:6vh;height:4vh;background:conic-gradient(#fff 25%,#000 0 50%,#fff 0 75%,#000 0) 0 0/1.3vh 1.3vh;border-radius:4px;border:2px solid #fff}
-.dh h1{margin:0;font-size:4.6vh;font-weight:900;letter-spacing:.02em}
-.dh .st{margin-left:auto;font-size:3vh;color:#ffd54a;font-weight:900}
-.dbody{flex:1;display:grid;grid-template-columns:1fr 23vw;grid-template-rows:minmax(0,1fr);gap:1.6vw;min-height:0}
-.dmain{display:flex;flex-direction:column;gap:1.1vh;min-height:0}
-.dsec h3{margin:0 0 1vh;font-size:3vh;letter-spacing:.08em;text-transform:uppercase;color:var(--dmuted);font-weight:900}
-.dsec h3 b{color:var(--dtext)}
-.dnow{flex:1;min-height:0;display:flex;flex-direction:column}
-.dnow h3{font-size:3.8vh;color:var(--dhot)}
-.dnow h3 b{color:var(--dtext)}
-.oban{background:repeating-linear-gradient(-45deg,#a8430f 0 2vh,#8a340a 2vh 4vh);color:#fff!important;padding:.8vh 1.4vw;border-radius:1.2vh;display:flex;align-items:baseline;gap:1.2vw;flex-wrap:wrap;letter-spacing:.06em}
-.oban b{color:#ffe08a!important}.oban span{font-size:2.3vh;letter-spacing:0;text-transform:none;font-weight:800;margin-left:auto}
-.onow .dlane{border-style:dashed}
-.dlane.exh{opacity:.9}.exhtag{background:#fff1c7;color:#6b4e00;font-weight:900;font-size:min(2vh,1.2vw);text-align:center;border-radius:.8vh;padding:.3vh .4vw;margin-top:.6vh}
-.otag{display:inline-block;background:#a8430f;color:#fff;border-radius:.8vh;padding:.1vh .8vw;font-size:.85em;letter-spacing:.04em}
-.oflash h2{color:#a8430f}.flash .fc.fx{opacity:.75}.flash .fpts{font-size:2.6vh;font-weight:900;margin-top:.6vh}.flash .fc.fx .fpts{color:var(--dmuted)}
-.dlanes{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:1.2vw;flex:1;min-height:0}
-.dlane{position:relative;background:var(--dcard);border-radius:2vh;padding:1.2vh;display:flex;flex-direction:column;min-height:0;border:.5vh solid var(--cb,var(--dline));box-shadow:var(--dshade);overflow:hidden}
-.dlane .lh{font-weight:900;font-size:2.6vh;letter-spacing:.1em;background:var(--cc,var(--dhead));color:var(--ci,#fff);margin:-1.2vh -1.2vh 0;padding:.6vh 1.2vh}
-body.dark .dlane:not([style*="--cc"]) .lh{color:#0a1222}
-.dlane .imgw{flex:1;min-height:7vh;margin:1vh 0;display:flex;align-items:center;justify-content:center;font-size:8vh}
-/* keep the same space for names on every card, so all the photos come out the same size */
-.dnow .dlane>div:last-child{min-height:min(13vh,9.5vw)}
-/* photos are saved as 4:3 landscape; show them whole, at 4:3, as big as the card allows */
-.dlane .imgw img{max-width:100%;max-height:100%;width:auto;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:1.4vh;display:block}
-.dlane .imgw .ph43{height:100%;max-width:100%;aspect-ratio:4/3;background:var(--dimg);border-radius:1.4vh;display:flex;align-items:center;justify-content:center}
-.dlane .cn{font-size:min(3.8vh,2.2vw);font-weight:900;line-height:1.08;overflow-wrap:break-word}
-.dlane .rn{font-size:min(2.8vh,1.6vw);font-weight:700;color:var(--dmuted);line-height:1.15;margin-top:.3vh;overflow-wrap:break-word}
-.dlane.empty{align-items:center;justify-content:center;color:var(--dmuted);font-size:3vh;opacity:.6}
-.ddeck .dlanes{flex:none;height:17vh}
-.ddeck .dlane{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:.8vw;padding:0;border-width:.4vh}
-.ddeck .dlane .lh{grid-column:1/-1;margin:0;padding:.3vh 1vh;font-size:1.9vh}
-.expill{align-self:flex-start;margin-top:.4vh;background:#fff1c7;color:#6b4e00;font-weight:900;font-size:min(1.6vh,1vw);border-radius:.6vh;padding:.1vh .5vw;white-space:nowrap}
-.ddeck .dlane .imgw{grid-column:1;flex:none;height:10vh;width:13.33vh;margin:.8vh 0 .8vh .8vh;font-size:4vh;align-self:center}
-.ddeck .dlane .imgw img,.ddeck .dlane .imgw .ph43{width:100%;height:100%;max-width:none;max-height:none}
-.ddeck .dlane>div:last-child{grid-column:2;min-width:0;display:flex;flex-direction:column;justify-content:center;padding-right:.6vw}
-.ddeck .lbadge{display:none}
-/* narrower screens (4:3, 5:4): smaller sideways On Deck photos, less space held for names so Now Racing photos stay big */
-@media (max-aspect-ratio:3/2){.ddeck .dlane .imgw{height:7vh;width:9.33vh;margin:.6vh 0 .6vh .6vh}.dnow .dlane>div:last-child{min-height:0}.dnow .dlane .cn{font-size:min(3.4vh,2.3vw)}.ddeck .dlanes{height:14vh}}
-.ddeck .dlane .cn{font-size:min(2.8vh,1.55vw)}.ddeck .dlane .rn{font-size:min(2.2vh,1.25vw)}
-.lbadge{position:absolute;top:calc(min(2.6vh,1.6vw) + 2.6vh);right:.8vh;z-index:2;min-width:min(8vh,5vw);height:min(8vh,5vw);padding:0 .6vh;border-radius:4vh;display:flex;align-items:center;justify-content:center;font-size:min(4vh,2.5vw);font-weight:900;background:#fff;color:var(--dhead);border:.5vh solid var(--dhead);box-shadow:0 .5vh 1.5vh rgba(0,0,0,.35);animation:pop .25s}
-@keyframes pop{from{transform:scale(1.5)}}
-.dside{display:flex;flex-direction:column}
-.dlastside{margin-top:auto;padding-top:1vh;border-top:3px solid var(--dline)}
-.dlastside h3 b{color:var(--dtext);letter-spacing:0;text-transform:none}
-.lr{display:flex;align-items:center;gap:.6vw;padding:.3vh 0 .3vh .5vw;border-left:.8vh solid var(--cb,transparent);font-size:min(2.3vh,1.35vw);font-weight:800}
-.lr b{flex:1;min-width:0;overflow-wrap:break-word;line-height:1.1}
-.lr em{font-style:normal;font-weight:900;min-width:4.6vh;text-align:center;border-radius:.8vh;padding:.1vh .3vw;background:var(--dimg);border:2px solid transparent}
-.lr small{font-weight:900;color:var(--dhot);font-size:.95em;white-space:nowrap}
-.dside{background:var(--dside);border-radius:2vh;padding:1.6vh;overflow:hidden;border:2px solid var(--dline);box-shadow:var(--dshade)}
-.dside h3{margin:0 0 .6vh;font-size:2.8vh;letter-spacing:.08em;color:var(--dhot);text-transform:uppercase;font-weight:900}
-.dside .qr{width:100%;height:auto;aspect-ratio:1;padding:1vh;border:2px solid var(--dline)}
-.dside p{font-size:2.6vh;color:var(--dtext);font-weight:700;text-align:center;margin:1vh 0 0}
-.lb{display:flex;align-items:center;gap:.8vw;padding:.45vh 0 .45vh .6vw;border-bottom:2px solid var(--dline);border-left:.8vh solid var(--cb,transparent)}
+.disp{--bg:var(--sbg);--bar:var(--sbar);--tc:var(--ink2);position:relative;height:100vh;box-sizing:border-box;background:var(--bg);color:#fff;display:grid;grid-template-columns:minmax(0,1fr) 40.4rem;grid-template-rows:minmax(0,1fr);gap:2.4rem;padding:1.8rem 2.8rem 2.2rem 3.2rem}
+.disp.out{--bg:var(--obg);--bar:var(--obar);--tc:var(--obg)}
+.disp.wide{grid-template-columns:minmax(0,1fr)}
+.disp h2,.disp h3,.disp p{margin:0}
+.dmain{position:relative;z-index:1;display:flex;flex-direction:column;gap:1.4rem;min-height:0;min-width:0}
+.dtop{display:flex;align-items:center;gap:2.8rem;white-space:nowrap}
+.dtop h2{font-size:5.8rem;font-weight:900}
+.dtop span{font-size:3.2rem;font-weight:700}
+.dtop .pack{margin-left:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:3.4rem;font-weight:700;line-height:1.15}
+.prog{flex:none;height:1.8rem;border-radius:.9rem;overflow:hidden;background:var(--bar)}
+.prog i{display:block;height:100%;background:var(--gold2)}
+.prog.full{height:.8rem}
+/* a car: frame in the Scout's color, whole 4:3 photo, dark text on white. Cars running just for fun get a white frame */
+.dlanes{display:grid;grid-template-columns:repeat(var(--n),minmax(0,46rem));justify-content:center;gap:min(1.8rem,7.2rem / var(--n));min-height:0}
+.dnow{flex:1}
+.car{--f:var(--cb,#93a4bf);container-type:inline-size;position:relative;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;border-radius:1.8rem;border:min(1rem,4rem / var(--n,4)) solid var(--f);background:#fff;color:var(--ink2)}
+.car.fun{--f:#fff}
+.car .bar{flex:none;display:flex;align-items:center;justify-content:space-between;background:var(--f);padding:0 .4rem min(.8rem,2.4cqw) .2rem}
+.car .ln{background:#fff;border-radius:1.2rem;font-size:min(3.6rem,11cqw);font-weight:800;padding:.4rem min(1.6rem,4cqw) .6rem;white-space:nowrap}
+.no{flex:none;display:flex;align-items:center;justify-content:center;box-sizing:border-box;border-radius:50%;background:#fff;color:#111;border:.3rem solid #111;font-weight:800;width:1.75em;height:1.75em}
+.car .bar .no{font-size:min(3.2rem,9.8cqw)}
+.pic{flex:none;width:100%;aspect-ratio:4/3;background:#d9dee3}
+.pic img,.pic .noimg{width:100%;height:100%;object-fit:cover;display:flex;align-items:center;justify-content:center;font-size:8rem}
+.car .txt{flex:1;min-height:0;display:flex;flex-direction:column;padding:min(1.6rem,4.9cqw) min(1.4rem,4.3cqw)}
+.nm{font-weight:800}.cr{font-weight:600}
+.car .nm,.car .cr{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;flex:none}
+.car .nm{font-size:clamp(2.4rem,19.5cqw,6.4rem);line-height:1.03}
+.car .cr{font-size:clamp(2rem,14cqw,4.6rem);line-height:1.1;margin-top:.4rem}
+.car .den{margin-top:auto;padding-top:.6rem;font-size:clamp(1.8rem,11.6cqw,3.8rem);font-weight:600}
+.car .den b{display:inline-block;border:.3rem solid #111827;border-radius:1.2rem;font-weight:800;font-size:.84em;padding:.4rem 1.1rem .6rem;white-space:nowrap}
+.car.none{border:.4rem dashed rgba(255,255,255,.45);background:none;color:#fff;align-items:center;justify-content:center;gap:1rem;font-size:3.4rem;font-weight:700;text-align:center}
+.live{position:absolute;z-index:2;left:min(1rem,3cqw);top:min(7.8rem,24cqw);background:#fff;color:var(--ink2);border:.4rem solid var(--ink2);border-radius:1.4rem;padding:.4rem 1.2rem .8rem;font-size:min(6.4rem,19cqw);font-weight:900;animation:pop .25s}
+.live.first,.plab.first{background:var(--gold2);color:var(--ink2)}
+@keyframes pop{from{transform:scale(1.4)}}
+.ddeck{flex:none}
+.ddeck h3{display:flex;align-items:center;gap:1.6rem;font-size:3.8rem;font-weight:800;margin-bottom:1.2rem!important}
+.ddeck h3 b{background:#fff;color:var(--obg);border-radius:1.2rem;font-size:3.2rem;padding:.5rem 1.4rem .7rem}
+.dk{--f:var(--cb,#93a4bf);display:flex;box-sizing:border-box;height:11.8rem;min-width:0;overflow:hidden;border-radius:1.8rem;border:.8rem solid var(--f);background:#fff;color:var(--ink2)}
+.dk.fun{--f:#fff}.dk .pic{width:auto;height:100%}.dk .pic .noimg{font-size:4rem}
+.dk>div:last-child{flex:1;min-width:0;padding-left:.9rem;display:flex;flex-direction:column;justify-content:center;gap:.3rem}
+.dk .nm{font-size:3.4rem}.dk .cr{font-size:2.6rem}
+.dk.none{border:.3rem dashed rgba(255,255,255,.45);background:none}
+.many .dk .pic{display:none}
+.fit{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.12}
+/* narrower screens (4:3, 5:4) are taller than the design, so let the names breathe instead of stretching the cards */
+@media (max-aspect-ratio:3/2){.dnow{flex:0 1 auto}.dnow .car .txt{min-height:24rem}}
+/* heat results: same-size cards in lane order; height shows the place */
+.res{--step:min(9.8rem,52rem / max(1,var(--n) - 1));align-items:start}
+.res>div{min-width:0;container-type:inline-size;padding-top:calc((var(--p) - 1) * var(--step))}
+.plab{display:flex;align-items:center;justify-content:space-between;box-sizing:border-box;height:8.8rem;margin-bottom:.8rem;padding:0 min(1.6rem,4.6cqw) .3rem;border-radius:1.8rem;background:#fff;color:var(--tc);font-weight:900;font-size:min(7.8rem,22.6cqw);white-space:nowrap}
+.plab div{font-size:min(5.4rem,15.6cqw);font-weight:800;text-align:right}
+.plab .sm{font-size:min(3.6rem,10.4cqw)}
+.plab small{display:block;font-size:min(2.8rem,8.1cqw)}
+.res .car .ln{font-size:min(3.2rem,9.6cqw);padding-bottom:.5rem}.res .car .bar .no{font-size:min(2.6rem,8cqw)}
+.res .car .txt{flex:none;padding:1rem min(1.4rem,4.3cqw)}
+.res .car .nm,.res .car .cr{display:block;-webkit-line-clamp:none;overflow-wrap:normal}
+.res .car .nm{font-size:clamp(2.2rem,14.5cqw,4.7rem)}.res .car .cr{font-size:clamp(1.8rem,10.2cqw,3.3rem);min-height:1.1em}
+/* sidebar */
+.dside{display:flex;flex-direction:column;justify-content:space-between;gap:1.6rem;min-height:0;overflow:hidden;color:#111827}
+.pan{flex:none;background:#fff;border-radius:1.8rem;padding:1.2rem 1.8rem .6rem}
+.pan h3{font-size:3.6rem;font-weight:800;color:var(--ink2);margin-bottom:.8rem!important}
+.pan.o h3{color:var(--obg)}
+.pan p{font-size:3rem;font-weight:700;line-height:1.15;padding-bottom:1rem}
+.lb{display:flex;align-items:center;gap:.9rem;height:4.9rem;border-top:.2rem solid #d3d9e2;font-size:3.4rem;font-weight:800;background:#fff}
+.two .lb{height:7rem}
+.lb .rk{width:3.8rem;text-align:center;white-space:nowrap}
+.lb .rk.s{font-size:2.2rem}
+.lb .no{font-size:2.3rem;width:4.4rem;height:4.4rem;border:.6rem solid var(--cb,#93a4bf)}
+.lb .who{flex:1;min-width:0}.lb .cr{font-size:2.6rem}
+.lb .sc{white-space:nowrap;text-align:right}.lb .sc.t{font-size:2.8rem}
+.lb .sc small{font-size:2.2rem;font-weight:700}.two .lb .sc small{display:block}
+.pan:not(.two) .lb .sc{display:flex;flex-direction:row-reverse;align-items:baseline;gap:.9rem}
 .lb.climb{animation:climb 3s ease-out}
-@keyframes climb{0%,35%{background:#fff1b8;box-shadow:0 0 0 .3vh #f5c542 inset}100%{background:transparent;box-shadow:none}}
-body.dark .lb.climb{animation-name:climbd}@keyframes climbd{0%,35%{background:#4a3c10}100%{background:transparent}}
-.mv{display:inline-block;margin-left:.5vw;color:#1a9e55;font-weight:900;font-size:.85em;animation:mv 3.5s forwards}
-@keyframes mv{0%{transform:translateY(.8vh);opacity:0}12%,75%{transform:none;opacity:1}100%{opacity:0}}
+@keyframes climb{0%,35%{background:#ffe9a3}100%{background:#fff}}
+.mv{margin-left:.6rem;color:#0b7a3b;font-weight:900;font-size:.8em;animation:mv 3.5s forwards}
+@keyframes mv{0%{transform:translateY(.8rem);opacity:0}12%,75%{transform:none;opacity:1}100%{opacity:0}}
 .lb .sc.bump{animation:bump .7s .5s}
-@keyframes bump{45%{transform:scale(1.4);color:var(--dhot)}}
-.lb .rk{font-size:3.4vh;font-weight:900;min-width:2.4vw;text-align:center}
-.lb img,.lb .noimg{display:none!important}
-.lb img,.lb .noimg{width:6.5vh;height:4.9vh;border-radius:.8vh;object-fit:cover;background:var(--dimg);display:flex;align-items:center;justify-content:center;flex:none}
-.lb .nm{flex:1;min-width:0}.lb .nm b{display:block;font-size:min(2.5vh,1.45vw);line-height:1.05;overflow-wrap:break-word}.lb .nm i{font-style:normal;color:var(--dmuted);font-weight:700;font-size:min(1.9vh,1.1vw);display:block;line-height:1.1}
-.lb .sc{font-size:min(2.3vh,1.3vw);color:var(--dtext);font-weight:800;white-space:nowrap}
-.lb .sc small{display:block;font-size:.72em;color:var(--dmuted);text-align:right}
-.wall{--tw:18vh;flex:1;min-height:0;display:grid;grid-template-columns:repeat(auto-fill,var(--tw));justify-content:center;gap:min(1.4vh,calc(var(--tw) * .06));overflow:hidden;align-content:start}
-.wall .w{background:var(--dcard);border-radius:1.4vh;padding:min(.8vh,calc(var(--tw) * .04));text-align:center;border:.4vh solid var(--cb,var(--dline));box-shadow:var(--dshade)}
-.wall img,.wall .noimg{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:1vh;background:var(--dimg);display:flex;align-items:center;justify-content:center;font-size:5vh}
-.wall i{display:block;font-style:normal;font-weight:700;font-size:min(1.8vh,calc(var(--tw) * .085));line-height:1.15;color:var(--dmuted);overflow-wrap:break-word}
-.wall b{display:block;font-size:min(2.3vh,calc(var(--tw) * .11));line-height:1.1;margin-top:.5vh;overflow-wrap:break-word}
-.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
-.center h2{font-size:7vh;margin:0 0 2vh;color:var(--dhot)}
-.center p{font-size:3.4vh;color:var(--dtext);font-weight:700;margin:0}
-.podium{display:flex;align-items:flex-end;justify-content:center;gap:2vw;margin-top:3vh}
-.pod{width:min(24vw,40vh);text-align:center}
-.pod img,.pod .noimg{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:2vh;border:.8vh solid var(--cb,var(--dline));background:var(--dimg);display:flex;align-items:center;justify-content:center;font-size:10vh}
-.pod .blk{margin-top:1.4vh;border-radius:1.4vh 1.4vh 0 0;display:flex;align-items:center;justify-content:center;font-size:7vh;font-weight:900;color:#0c1426;border:3px solid rgba(0,0,0,.25);border-bottom:0}
-.pod .cn{font-size:3.6vh;font-weight:900;margin-top:1vh;line-height:1.1}.pod .rn{font-size:2.6vh;font-weight:700;color:var(--dmuted)}
-.pod.g .blk{height:16vh;background:#ffd54a}.pod.s .blk{height:11vh;background:#cfd5df}.pod.b .blk{height:7vh;background:#e3a56f}
-.flash{position:fixed;inset:0;background:color-mix(in srgb,var(--dbg) 96%,transparent);z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;animation:fin .3s}
-@keyframes fin{from{opacity:0;transform:scale(1.04)}}
-.flash h2{font-size:6vh;margin:0 0 4vh;color:var(--dhot)}
-.flash .fl{display:flex;gap:2vw;align-items:flex-start}
-.flash .fc{width:19vw;text-align:center}
-.flash .fc img,.flash .fc .noimg{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:1.6vh;background:var(--dimg);border:.7vh solid var(--cb,var(--dline));display:flex;align-items:center;justify-content:center;font-size:8vh}
-.flash .fp{font-size:7.5vh;font-weight:900}.flash .fc .cn{font-size:3.2vh;font-weight:900;line-height:1.1}.flash .fc .rn{font-size:2.4vh;font-weight:700;color:var(--dmuted)}
-.flash .fc.w1 .fp{color:#c99700}
-body.dark .flash .fc.w1 .fp{color:#ffd54a}
-.fsbtn{position:fixed;right:12px;bottom:12px;opacity:.15;z-index:60}
-.fsbtn:hover{opacity:1}
-.confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:40}
-.confetti i{position:absolute;top:-3vh;width:1vh;height:1.8vh;animation:fall linear infinite}
+@keyframes bump{45%{transform:scale(1.4)}}
+/* check-in: 15 cars at a time, turning the page every few seconds */
+.wall{flex:1;min-height:0;display:grid;grid-template-columns:repeat(5,minmax(0,27.4rem));gap:1.4rem 1.6rem;align-content:start;justify-content:center;animation:fin .4s}
+@keyframes fin{from{opacity:0}}
+.ccard{--f:var(--cb,#93a4bf);position:relative;min-width:0;overflow:hidden;border:.8rem solid var(--f);border-radius:1.8rem;background:#fff;color:var(--ink2)}
+.ccard .no{position:absolute;top:.6rem;right:.6rem;font-size:2.7rem}
+.ccard>div:last-child{padding:.5rem 1.2rem .7rem}
+.ccard .nm{font-size:3.6rem}.ccard .cr{font-size:2.8rem;min-height:1.12em}
+.pages{flex:none;display:flex;align-items:center;justify-content:center;gap:1.4rem;font-size:3.2rem;font-weight:700}
+.pages i{width:2rem;height:2rem;border-radius:50%;background:#fff;opacity:.4}.pages i.on{background:var(--gold2);opacity:1}
+.pan.ci{display:flex;flex-direction:column;padding:1.8rem 2.2rem 2rem;color:var(--ink2)}.pan.ci.grow{flex:1 0 auto}
+.pan.ci h3{font-size:4.4rem;font-weight:900;line-height:1.05;margin-bottom:1.2rem!important}
+.pan.ci p{font-size:3.4rem;padding:0}
+.pan.ci .qr{width:88%;margin:0 auto;height:auto;aspect-ratio:1;border-radius:0;font-size:3rem}
+.pan.ci ol{list-style:none;margin:0;padding:0;counter-reset:s}
+.pan.ci li{counter-increment:s;display:flex;gap:1.4rem;margin-top:1.4rem;font-size:3.4rem;font-weight:700;line-height:1.15}
+.pan.ci li::before{content:counter(s);flex:none;display:flex;align-items:center;justify-content:center;width:4.6rem;height:4.6rem;margin-top:-.3rem;border-radius:50%;background:var(--gold2);font-size:3rem;font-weight:900}
+.pan.ci .hs{margin-top:auto;padding-top:1.2rem;font-size:2.4rem}.pan.ci .hs .pill{font-size:2.4rem;line-height:1.15;border-radius:1.2rem;padding:.5rem 1.2rem}
+.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.4rem;text-align:center;font-size:4.8rem;font-weight:700;line-height:1.2}
+.center b{font-size:9.6rem;font-weight:900;line-height:1.05}
+/* podium */
+.podium{flex:1;min-height:0;display:flex;gap:2.8rem;justify-content:center;align-items:flex-end}
+.pod{width:54rem}
+.pod .ccard{border-width:1.2rem}.pod .ccard .no{font-size:4.3rem}
+.pod .ccard>div:last-child{padding:1.2rem 2rem 1.6rem}.pod .ccard .nm{font-size:7rem;line-height:1.05}.pod .ccard .cr{font-size:4.6rem}
+.blk{margin-top:1rem;border-radius:1.8rem;background:#fff;color:var(--tc);display:flex;align-items:center;justify-content:center;font-weight:900}
+.pod.r1 .blk{height:34rem;background:var(--gold2);color:var(--ink2);font-size:19rem}.pod.r2 .blk{height:24rem;font-size:15rem}.pod.r3 .blk{height:13.5rem;font-size:11rem}
+.confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.confetti i{position:absolute;top:-3vh;width:1.4rem;height:2.4rem;border-radius:.3rem;animation:fall linear infinite}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+.fsbtn{position:fixed;right:12px;bottom:12px;opacity:.15;z-index:60;font:600 16px system-ui,sans-serif}
+.fsbtn:hover,.fsbtn:focus-visible{opacity:1}
+:fullscreen .fsbtn:not(:hover):not(:focus-visible){opacity:0}
 /* phone check-in */
 body.route-join main{max-width:560px;padding:0 0 40px}
 .jhead{background:var(--navy);color:#fff;padding:16px;display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px}
@@ -738,13 +753,14 @@ async function onBroadcast(m) {
   if (m.type === 'state') {
     const before = new Set(S.heats.filter(h => h.done).map(h => h.id));
     await load();
-    if (route === 'display' && S.heats.some(h => h.done && !before.has(h.id))) { lbHoldUntil = Date.now() + 8000; setTimeout(() => view?.refresh?.(), 8100); }
-    refresh(); syncHost();
+    const fresh = route === 'display' && S.heats.filter(h => h.done && !before.has(h.id));
+    if (fresh?.length === 1) flashResult(fresh[0].id); else refresh();
+    syncHost();
   }
   else if (m.type === 'photo') { const p = await DB.get('photos', m.id); p ? photos.set(m.id, p) : photos.delete(m.id); refresh(); }
   else if (m.type === 'all') { await load(); photos = await DB.all('photos'); refresh(); syncHost(); }
-  else if (m.type === 'result' && route === 'display') { liveRes = {}; flashResult(m.heatId); }
-  else if (m.type === 'live' && route === 'display') { liveRes = { [m.heatId]: m.res }; view?.refresh?.(); }
+  else if (m.type === 'result' && route === 'display') flashResult(m.heatId);
+  else if (m.type === 'live' && route === 'display') { liveRes = { [m.heatId]: m.res }; if (!flashId) view?.refresh?.(); } // a redraw would cut the leaderboard animation short
   else if (m.type === 'fbhost' && !hostLock) setHostStatus(m.status, false);
   else if (m.type === 'fbhostping' && hostLock) bc.postMessage({ type: 'fbhost', status: hostStatus });
 }
@@ -1232,14 +1248,31 @@ function viewStandings() {
 }
 
 /* ================= BIG SCREEN ================= */
-let flashTimer = null, liveRes = {};
-// the heat that finished most recently (when it was saved, falling back to schedule order)
+const RESULT_MS = 7000, WALL_MS = 10000, WALL_N = 15;
+let flashTimer = null, flashId = null, liveRes = {};
+const numDot = c => `<span class="no">${c.num}</span>`;
+const picBox = c => `<div class="pic">${dimg(c.id)}</div>`;
+const carNames = c => `<div class="nm fit">${bigName(c)}</div><div class="cr fit">${subLine(c)}</div>`;
+// "Outlaw Heat 3 of 4" -> "Outlaw heat 3 of 4"
+const screenLabel = h => heatLabel(h).replace(/(\w) Heat /, '$1 heat ');
+const outlawHeat = h => hdiv(h) === 'outlaw';
+const shownPlace = (h, i, pl) => h.results?.[i] === 'DNF' ? 'DNF' : pl[i] ? ord(pl[i]) : '';
+// how much of the whole event is done. The finals count from the start, so the bar doesn't jump back when they're added
+function eventProgress() {
+  let total = S.heats.length;
+  if (phaseHeats('prelim', 'scout').length && !phaseHeats('final').length && !S.skipFinals.scout) {
+    const n = S.cars.filter(c => !c.withdrawn && divOf(c) === 'scout').length;
+    if (n > 1) total += Math.max(S.settings.lanes, Math.min(S.settings.finalists, n));
+  }
+  return total ? S.heats.filter(h => h.done).length / total : 0;
+}
 // results of the heat that just finished, kept at the bottom of the sidebar until the next one is saved
 function lastSide(h) {
-  const pl = heatPlaces(h), pts = heatPoints(h), n = h.lanes.length, tm = h.mode === 'time';
-  const items = h.lanes.map((cid, i) => ({ c: carById(cid), p: pl[i], pts: pts[i], t: h.results?.[i] })).filter(x => x.c && x.p != null).sort((a, b) => a.p - b.p);
-  return `<div class="dlastside"><h3>Last heat <b>${hdiv(h) === 'outlaw' ? '🤠 ' : ''}#${phaseHeats(h.phase, hdiv(h)).indexOf(h) + 1}</b></h3>${items.map(x => { const place = x.pts != null ? n + 1 - x.pts : null;
-    return `<div class="lr" style="${ccVars(x.c)}"><em class="${place && place <= 3 ? 'p' + place : ''}">${x.t === 'DNF' ? 'DNF' : place ? ord(place) : 'fun'}</em><b>#${x.c.num} ${bigName(x.c)}</b><small>${x.pts == null ? '' : tm && x.t !== 'DNF' ? x.t.toFixed(3) + 's' : '+' + x.pts}</small></div>`; }).join('')}</div>`;
+  const pl = heatPlaces(h), pts = heatPoints(h);
+  const items = h.lanes.map((cid, i) => ({ c: carById(cid), p: pl[i], i })).filter(x => x.c && x.p != null).sort((a, b) => a.p - b.p);
+  return `<div class="pan ${outlawHeat(h) ? 'o' : ''}"><h3>Last ${outlawHeat(h) ? 'heat: Outlaw' : 'heat'}</h3>${items.map(({ c, p, i }) => { const t = h.results[i], dnf = t === 'DNF';
+    return `<div class="lb" style="${ccVars(c)}"><div class="rk ${dnf ? 's' : ''}">${dnf ? 'DNF' : p}</div>${numDot(c)}<div class="who"><div class="nm fit">${bigName(c)}</div></div>${
+      pts[i] == null ? '<div class="sc t">Fun</div>' : h.mode === 'time' ? `<div class="sc t">${dnf ? '' : t.toFixed(3)}</div>` : `<div class="sc">+${pts[i]}</div>`}</div>`; }).join('')}</div>`;
 }
 // for parents: what to expect. i = { lanes, scoring, finalists }, or null to say it in general terms
 function raceInfoHtml(i) {
@@ -1254,102 +1287,128 @@ function raceInfoHtml(i) {
   </ul></details>`;
 }
 const lastHeat = () => S.heats.reduce((a, h) => h.done && (!a || (h.doneAt || 0) >= (a.doneAt || 0)) ? h : a, null);
+// one car in the heat that's racing now, or in its results
+function carCard(h, i, isResult) {
+  const c = carById(h.lanes[i]);
+  if (!c || (c.withdrawn && !isResult)) return isResult ? '' : `<div class="car none"><div>Lane ${i + 1}</div><div>Empty</div></div>`;
+  const fun = isExhib(h, i), lr = liveRes[h.id];
+  const live = !isResult && lr ? shownPlace({ results: lr }, i, S.settings.scoring === 'time' ? heatPlaces({ ...h, mode: 'time', results: lr }) : lr) : '';
+  return `<div class="car ${fun ? 'fun' : ''}" style="${ccVars(c)}"><div class="bar"><div class="ln">Lane ${i + 1}</div>${numDot(c)}</div>${live ? `<div class="live ${live === '1st' ? 'first' : ''}">${live}</div>` : ''}${picBox(c)}
+    <div class="txt">${isResult ? carNames(c) : `<div class="nm">${bigName(c)}</div><div class="cr">${subLine(c)}</div><div class="den">${fun ? '<b>Just for fun</b>' : esc(c.den)}</div>`}</div></div>`;
+}
+function resultCols(h) {
+  const pl = heatPlaces(h), pts = heatPoints(h), n = h.lanes.length;
+  return `<div class="dlanes res" style="--n:${n}">${h.lanes.map((cid, i) => {
+    if (!carById(cid) || pl[i] == null) return '<div></div>';
+    const t = h.results[i], own = pts[i] == null ? null : n + 1 - pts[i];
+    // an Outlaw's points come from its place among the Outlaws, so say which place that was when Scouts finished ahead
+    const note = own && own !== pl[i] && t !== 'DNF' ? `<small>${ord(own)}${outlawHeat(h) ? ' Outlaw' : ' counted'}</small>` : '';
+    const got = pts[i] == null ? '<div class="sm">Just for fun</div>' : h.mode === 'time' ? `<div class="sm">${t === 'DNF' ? '' : t.toFixed(3) + 's'}${note}</div>` : `<div ${note ? 'class="sm"' : ''}>+${pts[i]}${note}</div>`;
+    return `<div style="--p:${pl[i]}"><div class="plab ${pl[i] === 1 && t !== 'DNF' ? 'first' : ''}">${shownPlace(h, i, pl)}${got}</div>${carCard(h, i, true)}</div>`; }).join('')}</div>`;
+}
+function boardPanel(title, phase, d, n, two) {
+  const rows = standings(phase, d), uneven = rows.some(r => r.runs !== rows[0].runs), time = S.settings.scoring === 'time';
+  return `<div class="pan ${d === 'outlaw' ? 'o' : ''} ${two ? 'two' : ''}"><h3>${title}</h3>${rows.length ? `<div class="lbs">${rows.slice(0, n).map(r => `<div class="lb" data-k="${phase}:${d}:${r.car.id}" style="${ccVars(r.car)}"><div class="rk">${r.rank}</div>${numDot(r.car)}<div class="who">${two ? carNames(r.car) : `<div class="nm fit">${bigName(r.car)}</div>`}</div><div class="sc ${time ? 't' : ''}">${time ? r.avgTime?.toFixed(3) ?? '' : r.pts}${uneven ? `<small>${r.runs} run${r.runs === 1 ? '' : 's'}</small>` : ''}</div></div>`).join('')}</div>` : '<p>Results show up here after the first heat.</p>'}</div>`;
+}
+function boardsSide(phase, outFirst, two) {
+  const multi = multiDiv(), scouts = usedDivs().includes('scout');
+  const sc = scouts ? boardPanel(phase === 'final' ? 'Finals' : multi ? 'Scouts' : 'Leaderboard', phase, 'scout', 20, two) : '';
+  const ou = multi && phase !== 'final' ? boardPanel('Outlaw', 'prelim', 'outlaw', scouts ? 4 : 20, two) : '';
+  const last = !two && lastHeat();
+  if (!lastHeat()) return `<div class="dside">${boardPanel('Leaderboard', 'prelim', outFirst ? 'outlaw' : 'scout', 1)}</div>`; // nothing raced yet
+  return `<div class="dside">${outFirst ? ou + sc : sc + ou}${last ? lastSide(last) : ''}</div>`;
+}
 function viewDisplay() {
   const app = $('#app');
-  let podIdx = 0, podTimer = null;
+  let podIdx = 0, podTimer = null, wallPage = 0, wallTimer = null;
+  const wallHtml = () => {
+    const cars = S.cars.filter(c => !c.withdrawn).sort((a, b) => a.num - b.num), pages = Math.ceil(cars.length / WALL_N);
+    if (!cars.length) return '<div class="center"><b>Welcome, racers!</b>Check in your car to get started.</div>';
+    wallPage %= pages;
+    const from = wallPage * WALL_N, show = cars.slice(from, from + WALL_N);
+    return `<div class="wall">${show.map(c => `<div class="ccard" style="${ccVars(c)}">${picBox(c)}${numDot(c)}<div>${carNames(c)}</div></div>`).join('')}</div>${pages > 1 ? `<div class="pages">Cars ${from + 1} to ${from + show.length} of ${cars.length} ${[...Array(pages)].map((_, i) => `<i class="${i === wallPage ? 'on' : ''}"></i>`).join('')}</div>` : ''}`;
+  };
   const render = () => {
-    clearTimeout(podTimer); document.body.classList.toggle('dark', S.settings.screenTheme === 'dark');
-    const q = queue(), prel = phaseHeats('prelim'), divs = usedDivs(), multi = multiDiv();
+    clearTimeout(podTimer); clearInterval(wallTimer); document.body.classList.toggle('dark', S.settings.screenTheme === 'dark');
+    const q = queue(), divs = usedDivs(), multi = multiDiv(), flash = S.heats.find(h => h.id === flashId && h.done);
     const allDone = divs.length > 0 && divs.every(divSettled), tieWait = !q.length && divs.length > 0 && divs.every(divFinished) && !allDone;
-    const st = !prel.length ? 'Check-in open' : allDone ? 'Final results' : q[0]?.runoff ? 'Run-off' : q[0]?.phase === 'final' ? 'Finals'
-      : `${prel.filter(h => h.done).length} of ${prel.length} heats complete`;
-    let body;
-    const laneCard = (h, i, compact) => { const c = carById(h.lanes[i]);
-      if (!c || c.withdrawn) return `<div class="dlane empty"><div class="lh">LANE ${i + 1}</div>empty</div>`;
-      const lr = liveRes[h.id], lp = lr && (S.settings.scoring === 'time' ? heatPlaces({ ...h, mode: 'time', results: lr }) : lr)[i];
-      return `<div class="dlane ${isExhib(h, i) ? 'exh' : ''}" style="${ccVars(c)}">${lp ? `<div class="lbadge ${lp <= 3 ? 'p' + lp : ''}">${lr[i] === 'DNF' ? 'DNF' : ord(lp)}</div>` : ''}<div class="lh">LANE ${i + 1}</div>${isExhib(h, i) && !compact ? '<div class="exhtag">Exhibition · just for fun</div>' : ''}<div class="imgw">${photos.get(c.id) ? `<img src="${photos.get(c.id)}" alt="">` : '<div class="ph43">🏎️</div>'}</div>
-        <div><div class="cn">#${c.num} ${bigName(c)}</div><div class="rn">${compact ? subLine(c) : subLine(c, esc(c.den))}</div>${compact && isExhib(h, i) ? '<span class="expill">Just for fun</span>' : ''}</div></div>`; };
-    const board = (phase, d, n) => `<div class="lbs">${standings(phase, d).slice(0, n).map(r => `<div class="lb" data-k="${phase}:${d}:${r.car.id}" style="${ccVars(r.car)}"><div class="rk">${r.rank}</div>${dimg(r.car.id)}<div class="nm"><b>#${r.car.num} ${bigName(r.car)}</b><i>${subLine(r.car)}</i></div><div class="sc">${scoreText(r)}<small>${r.runs} run${r.runs === 1 ? '' : 's'}</small></div></div>`).join('')}</div>`.replace('<div class="lbs"></div>', '') || '<p style="color:var(--dmuted);font-size:2.4vh;font-weight:700">Results will show up here after the first heat.</p>';
-    if (!prel.length) {
-      const cars = S.cars.filter(c => !c.withdrawn).sort((a, b) => a.num - b.num);
-      const wall = `<div class="dsec" style="flex:1;min-height:0;display:flex;flex-direction:column"><h3><b>${cars.length}</b> racers checked in</h3>
-        ${cars.length ? `<div class="wall">${cars.map(c => `<div class="w" style="${ccVars(c)}">${dimg(c.id)}<b>#${c.num} ${bigName(c)}</b><i>${subLine(c)}</i></div>`).join('')}</div>` : '<div class="center"><h2>Pinewood Derby</h2><p>Check in your car to get started!</p></div>'}</div>`;
-      body = phonesOn() ? `<div class="dbody"><div class="dmain">${wall}</div><div class="dside"><h3>📱 Check in from your phone</h3><div class="qr" id="dqr"></div><p>Scan with your phone's camera to snap a picture and name your car!</p><p data-hoststatus>${hostStatusHtml()}</p></div></div>` : wall;
+    let title, note = '', out = false, body, side = '', extra = '', full = false;
+    if (flash) {
+      out = outlawHeat(flash); title = `${screenLabel(flash).replace(/ of \d+$/, '')} results`;
+      if (out && flash.exhib) note = 'Only Outlaw cars score points';
+      body = resultCols(flash); side = boardsSide(flash.phase, out, true);
+    } else if (!divs.length) {
+      const n = S.cars.filter(c => !c.withdrawn).length;
+      title = 'Check-in is open'; note = n ? `${n} car${n === 1 ? '' : 's'} so far` : ''; full = true;
+      body = `<div id="dwall" style="display:contents">${wallHtml()}</div>`;
+      const table = p => `<div class="pan ci"><h3>${p}</h3><p>Bring your car to the check-in table.</p></div>`;
+      side = `<div class="dside">${phonesOn() ? `<div class="pan ci grow"><h3>Check in from your phone</h3><div class="qr" id="dqr"></div><ol><li>Scan the code with your camera</li><li>Take a side photo of your car</li><li>Enter your name and car name</li></ol><div class="hs" data-hoststatus>${hostStatusHtml()}</div></div>${table('No phone?')}` : table('Check in your car')}</div>`;
     } else if (tieWait) {
       const d = divs.find(x => podiumTies(x).length), g = podiumTies(d)[0];
-      body = `<div class="center"><h2>🏁 It's a tie!</h2><p>${multi ? (d === 'scout' ? 'Scouts' : 'Outlaw') + ': ' : ''}${g.map(r => `#${r.car.num} ${bigName(r.car)}`).join(' and ')} are tied for ${ord(g[0].rank)} place.</p><p style="margin-top:2vh">Run-off coming up!</p></div>`;
+      out = d === 'outlaw'; title = 'Run-off coming up'; full = true;
+      body = `<div class="center"><b>It’s a tie!</b>${multi ? (out ? 'Outlaw: ' : 'Scouts: ') : ''}${g.map(r => `#${r.car.num} ${bigName(r.car)}`).join(' and ')} are tied for ${ord(g[0].rank)} place.</div>`;
+      side = boardsSide(phaseHeats('final').length && !out ? 'final' : 'prelim', out);
     } else if (allDone) {
       const d = divs[podIdx % divs.length], top = finalRanking(d);
-      const pod = (r, cls, n) => r ? `<div class="pod ${cls}" style="${ccVars(r.car)}">${dimg(r.car.id)}<div class="cn">#${r.car.num} ${bigName(r.car)}</div><div class="rn">${subLine(r.car)}</div><div class="blk">${n}</div></div>` : '';
-      body = `<div class="center"><h2>🏆 ${multi ? (d === 'scout' ? 'Scout' : 'Outlaw') + ' Champions' : 'Champions!'} 🏆</h2><div class="podium">${pod(top[1], 's', 2)}${pod(top[0], 'g', 1)}${pod(top[2], 'b', 3)}</div></div>
-        <div class="confetti">${[...Array(60)].map(() => `<i style="left:${Math.random() * 100}%;background:hsl(${Math.random() * 360},90%,60%);animation-duration:${3 + Math.random() * 4}s;animation-delay:${-Math.random() * 6}s"></i>`).join('')}</div>`;
+      out = d === 'outlaw'; title = multi ? (out ? 'Outlaw champions' : 'Scout champions') : 'Champions'; full = true;
+      const pod = (r, n) => r ? `<div class="pod r${n}"><div class="ccard" style="${ccVars(r.car)}">${picBox(r.car)}${numDot(r.car)}<div>${carNames(r.car)}</div></div><div class="blk">${ord(n)}</div></div>` : '';
+      body = `<div class="podium">${pod(top[1], 2)}${pod(top[0], 1)}${pod(top[2], 3)}</div>`;
+      extra = `<div class="confetti">${[...Array(60)].map((_, i) => `<i style="left:${Math.random() * 100}%;background:${i % 3 ? '#fdc82f' : '#fff'};animation-duration:${5 + Math.random() * 5}s;animation-delay:${-Math.random() * 10}s"></i>`).join('')}</div>`;
       if (divs.length > 1) podTimer = setTimeout(() => { podIdx++; render(); }, 12000);
     } else if (!q.length) {
-      body = `<div class="dbody"><div class="center"><h2>Prelims complete!</h2><p>Finals are coming up next…</p></div>
-        <div class="dside"><h3>${multi ? 'Top Scouts' : 'Top racers'}</h3>${board('prelim', 'scout', 20)}${lastHeat() ? lastSide(lastHeat()) : ''}</div></div>`;
+      title = 'Preliminary heats complete'; body = '<div class="center"><b>Finals are next!</b></div>'; side = boardsSide('prelim', false);
     } else {
-      const [now, deck] = q, fin = now.phase === 'final', oNow = hdiv(now) === 'outlaw', last = lastHeat();
-      const otag = h => hdiv(h) === 'outlaw' ? '<span class="otag">🤠 Outlaw</span>' : '';
-      body = `<div class="dbody"><div class="dmain">
-        <div class="dsec dnow ${oNow ? 'onow' : ''}">${oNow ? `<h3 class="oban">🤠 OUTLAW HEAT <b>${heatLabel(now).replace('Outlaw ', '')}</b><span>Scout cars race for fun and don’t count</span></h3>` : `<h3>${fin ? '🏆 ' : ''}Now racing · <b>${heatLabel(now)}</b></h3>`}<div class="dlanes" style="--n:${now.lanes.length}">${now.lanes.map((_, i) => laneCard(now, i)).join('')}</div></div>
-        ${deck ? `<div class="dsec ddeck"><h3>On deck · <b>${heatLabel(deck)}</b> ${otag(deck)}</h3><div class="dlanes" style="--n:${deck.lanes.length}">${deck.lanes.map((_, i) => laneCard(deck, i, true)).join('')}</div></div>` : ''}
-        </div><div class="dside"><h3>${fin ? 'Finals' : multi ? 'Scouts' : 'Leaderboard'}</h3>${board(now.phase, 'scout', 20)}${multi && !fin ? `<h3 style="margin-top:1.4vh">🤠 Outlaw</h3>${board('prelim', 'outlaw', 3)}` : ''}${last ? lastSide(last) : ''}</div></div>`;
+      const [now, deck] = q, n = now.lanes.length;
+      out = outlawHeat(now); title = out || now.phase === 'final' || now.runoff ? screenLabel(now) : 'Now racing: ' + screenLabel(now);
+      if (out && now.exhib) note = 'Scout cars run just for fun';
+      body = `<div class="dlanes dnow" style="--n:${n}">${now.lanes.map((_, i) => carCard(now, i)).join('')}</div>${deck ? `<div class="ddeck ${deck.lanes.length > 5 ? 'many' : ''}"><h3>On deck: ${screenLabel(deck).replace(/^Outlaw (heat )/, 'Heat ')}${outlawHeat(deck) && !out ? '<b>Outlaw heat</b>' : ''}${!outlawHeat(deck) && out ? '<b style="color:var(--ink2)">Scout heat</b>' : ''}</h3>
+        <div class="dlanes" style="--n:${deck.lanes.length}">${deck.lanes.map((cid, i) => { const c = carById(cid); return !c || c.withdrawn ? '<div class="dk none"></div>' : `<div class="dk ${isExhib(deck, i) ? 'fun' : ''}" style="${ccVars(c)}">${picBox(c)}<div>${carNames(c)}</div></div>`; }).join('')}</div></div>` : ''}`;
+      side = boardsSide(now.phase, out);
     }
-    app.innerHTML = `<div class="disp"><div class="dh"><div class="ck"></div><h1>${esc(S.settings.packName)} Pinewood Derby</h1><div class="st">${st}</div></div>${body}</div>
+    const pct = Math.round(eventProgress() * 100);
+    app.innerHTML = `<div class="disp ${out ? 'out' : ''} ${side ? '' : 'wide'}">${extra}<div class="dmain"><div class="dtop"><h2>${title}</h2>${note ? `<span>${note}</span>` : ''}<div class="pack">${esc(S.settings.packName)} Pinewood Derby</div></div>
+      ${full ? '<div class="prog full"><i></i></div>' : `<div class="prog" role="progressbar" aria-label="Event progress" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div>`}${body}</div>${side}</div>
       <button class="btn fsbtn" id="bFs">⛶ Full screen</button>`;
     if ($('#dqr')) qrInto($('#dqr'), joinUrl());
-    fitBoards(); animateBoards(); fitWall();
+    if ($('#dwall') && S.cars.filter(c => !c.withdrawn).length > WALL_N) wallTimer = setInterval(() => { wallPage++; $('#dwall').innerHTML = wallHtml(); fitText(); }, WALL_MS);
+    fitBoards(); animateBoards(); fitText();
     $('#bFs').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
   };
   render();
+  document.fonts?.ready.then(() => { if (route === 'display') fitText(); });
   const onResize = () => render(); window.addEventListener('resize', onResize); cleanupFns.push(() => window.removeEventListener('resize', onResize));
   let lock = null; navigator.wakeLock?.request('screen').then(l => lock = l).catch(() => {});
-  cleanupFns.push(() => { lock?.release?.(); clearTimeout(flashTimer); clearTimeout(podTimer); $('.flash')?.remove(); });
+  cleanupFns.push(() => { lock?.release?.(); clearTimeout(flashTimer); clearTimeout(podTimer); clearInterval(wallTimer); flashId = null; lbBase = null; });
   return { refresh: render };
 }
-// show as many leaderboard rows as fit on this screen: trim from the bottom of the longest list (Scouts before
-// the short Outlaw list), so no name is ever cut off halfway
-/* Leaderboard animations. After each change, rows slide from where they were to where they are now; a car that
-   moved up glows and shows a green arrow; changed scores pop; cars new to the board slide in. While the results screen
-   is up the board isn't visible, so the old positions are kept and the animation plays once it closes. */
-let lbBase = null, lbHoldUntil = 0;
-function snapBoards() {
-  const m = new Map();
-  $$('.dside .lb[data-k]').forEach(el => m.set(el.dataset.k, { top: el.getBoundingClientRect().top, rank: +el.querySelector('.rk').textContent, score: el.querySelector('.sc').textContent }));
-  return { rows: m, w: innerWidth, h: innerHeight };
+// shrink a one-line name that's too long for its card (to 60% at most, then it ends in "…")
+function fitText() {
+  const els = $$('.disp .fit'); els.forEach(el => { el.style.fontSize = ''; });
+  els.map(el => [el, el.clientWidth, el.scrollWidth, parseFloat(getComputedStyle(el).fontSize)])
+    .forEach(([el, w, need, size]) => { if (need > w && w) el.style.fontSize = Math.max(.6, w / need * .98) * size + 'px'; });
 }
+/* Leaderboard animations. After each result, rows slide from their old place to the new one; a car that moved up glows
+   and shows a green arrow; changed scores pop; cars new to the standings slide in. */
+let lbBase = null;
 function animateBoards() {
-  if ($('.flash') || Date.now() < lbHoldUntil) return;
-  const base = lbBase, now = snapBoards(); lbBase = now;
-  if (!base || base.w !== now.w || base.h !== now.h || !base.rows.size) return; // first draw or window resized: no animation
+  const now = new Map();
+  for (const p of ['prelim', 'final']) for (const d of DIVS) standings(p, d).forEach((r, i) => now.set(`${p}:${d}:${r.car.id}`, { i, rank: r.rank, score: scoreText(r) }));
+  const base = lbBase; lbBase = now;
+  if (!base) return; // first draw: no animation
   const ease = 'cubic-bezier(.2,.8,.2,1)';
-  $$('.dside .lb[data-k]').forEach((el, i) => {
-    const was = base.rows.get(el.dataset.k), is = now.rows.get(el.dataset.k);
-    if (!was) { el.animate([{ opacity: 0, transform: 'translateX(4vw)' }, { opacity: 1, transform: 'none' }], { duration: 700, delay: 300 + i * 60, easing: ease, fill: 'backwards' }); return; }
-    const dy = was.top - is.top;
-    if (Math.abs(dy) > 2) el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 1100, easing: ease });
+  $$('.dside .lb[data-k]').forEach((el, n) => {
+    const was = base.get(el.dataset.k), is = now.get(el.dataset.k);
+    if (!was) { el.animate([{ opacity: 0, transform: 'translateX(8rem)' }, { opacity: 1, transform: 'none' }], { duration: 700, delay: 300 + n * 60, easing: ease, fill: 'backwards' }); return; }
+    if (was.i !== is.i) el.animate([{ transform: `translateY(${(was.i - is.i) * el.offsetHeight}px)` }, { transform: 'none' }], { duration: 1100, easing: ease });
     if (is.rank < was.rank) {
       el.classList.add('climb');
-      el.querySelector('.nm b').insertAdjacentHTML('beforeend', `<span class="mv">▲${was.rank - is.rank}</span>`);
+      el.querySelector('.nm').insertAdjacentHTML('beforeend', `<span class="mv">▲${was.rank - is.rank}</span>`);
     }
     if (is.score !== was.score) el.querySelector('.sc').classList.add('bump');
   });
 }
-function fitWall() {
-  const wall = $('.wall'); if (!wall) return;
-  let tw = Math.min(innerHeight * .26, wall.clientWidth / 3);
-  for (let guard = 0; guard < 60; guard++) {
-    wall.style.setProperty('--tw', tw + 'px');
-    if (wall.scrollHeight <= wall.clientHeight + 1 || tw < 50) break;
-    tw *= .94;
-  }
-  // then grow back in small steps to use the leftover space
-  for (let guard = 0; guard < 8; guard++) {
-    wall.style.setProperty('--tw', tw * 1.015 + 'px');
-    if (wall.scrollHeight > wall.clientHeight + 1) { wall.style.setProperty('--tw', tw + 'px'); break; }
-    tw *= 1.015;
-  }
-}
+// show as many leaderboard rows as fit on this screen: trim from the bottom of the longest list (Scouts before
+// the short Outlaw list), so no name is ever cut off halfway
 function fitBoards() {
   const side = $('.dside'); if (!side) return;
   for (let guard = 0; side.scrollHeight > side.clientHeight + 1 && guard < 80; guard++) {
@@ -1357,19 +1416,11 @@ function fitBoards() {
     if (!g) break; g.lastElementChild.remove();
   }
 }
+// show a finished heat's results for a few seconds, next to the updated leaderboard
 function flashResult(heatId) {
-  const h = S.heats.find(x => x.id === heatId); if (!h || !h.done) return;
-  const pl = heatPlaces(h), pts = heatPoints(h), n = h.lanes.length, oh = hdiv(h) === 'outlaw';
-  const items = h.lanes.map((cid, i) => ({ c: carById(cid), p: pl[i], i, t: h.results?.[i], pts: pts[i] })).filter(x => x.c && x.p != null).sort((a, b) => a.p - b.p);
-  if (!items.length) return;
-  $('.flash')?.remove(); clearTimeout(flashTimer);
-  const el = document.createElement('div'); el.className = 'flash' + (oh ? ' oflash' : '');
-  el.innerHTML = `<h2>${oh ? '🤠 ' : ''}${heatLabel(h)} results</h2><div class="fl">${items.map(x => { const place = x.pts != null ? n + 1 - x.pts : null;
-    return `<div class="fc w${place || 0} ${x.pts == null ? 'fx' : ''}" style="${ccVars(x.c)}"><div class="fp">${x.t === 'DNF' ? 'DNF' : place ? ord(place) : 'For fun'}</div>${dimg(x.c.id)}
-    <div class="cn">#${x.c.num} ${bigName(x.c)}</div><div class="rn">${subLine(x.c, `Lane ${x.i + 1}`, h.mode === 'time' && x.t !== 'DNF' && x.t.toFixed(3) + 's')}</div>
-    <div class="fpts">${x.pts != null ? `+${x.pts} pt${x.pts === 1 ? '' : 's'}` : 'Exhibition'}</div></div>`; }).join('')}</div>`;
-  document.body.appendChild(el);
-  flashTimer = setTimeout(() => { el.remove(); lbHoldUntil = 0; if (route === 'display') view?.refresh?.(); }, 7000);
+  if (flashId === heatId || !S.heats.some(h => h.id === heatId && h.done)) return;
+  clearTimeout(flashTimer); flashId = heatId; liveRes = {}; view?.refresh?.();
+  flashTimer = setTimeout(() => { flashId = null; if (route === 'display') view?.refresh?.(); }, RESULT_MS);
 }
 
 /* ================= SETUP ================= */
@@ -1390,8 +1441,8 @@ function viewSetup() {
       <div><label>Finalists</label><input id="sFin" type="number" min="2" value="${st.finalists}"></div>
     </div>
     <div class="row"><div><label>Big Screen look</label><select id="sTheme">
-      <option value="light" ${st.screenTheme !== 'dark' ? 'selected' : ''}>Light, high contrast (best for a bright room)</option>
-      <option value="dark" ${st.screenTheme === 'dark' ? 'selected' : ''}>Dark (best for a dark room)</option></select></div><div></div></div>
+      <option value="light" ${st.screenTheme !== 'dark' ? 'selected' : ''}>Bright blue (best for a bright room)</option>
+      <option value="dark" ${st.screenTheme === 'dark' ? 'selected' : ''}>Darker blue (best for a dark room)</option></select></div><div></div></div>
     <p class="muted small"><b>Outlaw</b> cars race each other in Outlaw heats spread through the night, with Scout cars filling empty lanes just for fun. They have their own standings and don’t qualify for the finals.</p>
   </section>
   <section class="card"><h2>📱 Phone check-in</h2>
