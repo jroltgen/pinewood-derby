@@ -182,7 +182,7 @@ body.route-display main{max-width:none;padding:0}
 .lb .who{flex:1;min-width:0}.lb .cr{font-size:2.6rem}
 .lb .sc{white-space:nowrap;text-align:right}.lb .sc.t{font-size:2.8rem}
 .lb .sc small{font-size:2.2rem;font-weight:700}
-.lb .sc:not(.t){display:flex;flex-direction:row-reverse;align-items:baseline;gap:.9rem}
+.lb .sc{display:flex;flex-direction:row-reverse;align-items:baseline;gap:.9rem}
 .lb.climb{animation:climb 3s ease-out}
 @keyframes climb{0%,35%{background:#ffe9a3}100%{background:#fff}}
 .mv{margin-left:.6rem;color:#0b7a3b;font-weight:900;font-size:.8em;animation:mv 3.5s forwards}
@@ -1315,8 +1315,8 @@ function deckHtml(deck, out) {
     <div class="dlanes" style="--n:${deck.lanes.length}">${deck.lanes.map((cid, i) => { const c = carById(cid), key = `data-key="${deck.id}:${i}"`; return !c || c.withdrawn ? `<div class="dk none" ${key}></div>` : `<div class="dk ${isExhib(deck, i) ? 'fun' : ''}" ${key} style="${ccVars(c)}">${picBox(c)}<div>${carNames(c)}</div></div>`; }).join('')}</div></div>`;
 }
 function boardPanel(title, phase, d, n) {
-  const rows = standings(phase, d), uneven = rows.some(r => r.runs !== rows[0].runs), time = S.settings.scoring === 'time';
-  return `<div class="pan ${d === 'outlaw' ? 'o' : ''}"><h3>${title}</h3>${rows.length ? `<div class="lbs">${rows.slice(0, n).map(r => `<div class="lb" data-k="${phase}:${d}:${r.car.id}" style="${ccVars(r.car)}"><div class="rk">${r.rank}</div>${numDot(r.car)}<div class="who"><div class="nm fit">${bigName(r.car)}</div></div><div class="sc ${time ? 't' : ''}">${time ? r.avgTime?.toFixed(3) ?? '' : r.pts}${uneven ? `<small>${r.runs} run${r.runs === 1 ? '' : 's'}</small>` : ''}</div></div>`).join('')}</div>` : '<p>Results show up here after the first heat.</p>'}</div>`;
+  const rows = standings(phase, d), time = S.settings.scoring === 'time';
+  return `<div class="pan ${d === 'outlaw' ? 'o' : ''}"><h3>${title}</h3>${rows.length ? `<div class="lbs">${rows.slice(0, n).map(r => `<div class="lb" data-k="${phase}:${d}:${r.car.id}" style="${ccVars(r.car)}"><div class="rk">${r.rank}</div>${numDot(r.car)}<div class="who"><div class="nm fit">${bigName(r.car)}</div></div><div class="sc ${time ? 't' : ''}">${time ? r.avgTime?.toFixed(3) ?? '' : r.pts}<small>${r.runs} run${r.runs === 1 ? '' : 's'}</small></div></div>`).join('')}</div>` : '<p>Results show up here after the first heat.</p>'}</div>`;
 }
 function boardsSide(phase, outFirst) {
   const multi = multiDiv(), scouts = usedDivs().includes('scout');
