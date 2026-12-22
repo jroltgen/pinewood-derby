@@ -1089,7 +1089,10 @@ function viewJoin(code) {
 
 /* ================= RACE CONTROL ================= */
 let selHeatId = null; const pending = {};
+let raceKey = null; // the Race page's one key listener; every redraw replaces it, so a key press never counts twice
+const dropRaceKey = () => { document.removeEventListener('keydown', raceKey); raceKey = null; };
 function viewRace() {
+  dropRaceKey();
   const app = $('#app'), L = S.settings.lanes;
   const active = S.cars.filter(c => !c.withdrawn);
   const prel = phaseHeats('prelim'), q = queue();
@@ -1223,12 +1226,13 @@ function viewRace() {
     await save(); bc.postMessage({ type: 'result', heatId: h.id }); rerender();
   };
   $('#bSave').onclick = saveHeat;
-  const key = e => {
+  raceKey = e => {
+    if (e.repeat) return; // a key held down counts once
     if (e.target.closest('input,select,textarea')) { if (e.key === 'Enter' && e.target.matches('[data-t]')) { e.target.blur(); saveHeat(); } return; }
     if (e.key === 'Enter') { e.preventDefault(); saveHeat(); }
     else if (/^[1-9]$/.test(e.key) && +e.key <= h.lanes.length) assignNext(+e.key - 1);
   };
-  document.addEventListener('keydown', key); cleanupFns.push(() => document.removeEventListener('keydown', key));
+  document.addEventListener('keydown', raceKey); cleanupFns.push(dropRaceKey);
   $$('[data-rebuild]').forEach(b => b.onclick = async () => {
     if (!confirm('Rebuild the schedule? This ERASES all heat results (including finals).')) return;
     S.heats = buildPrelims(); S.skipFinals = {}; delete S.lateUndo;
