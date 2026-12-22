@@ -6,7 +6,7 @@
 <title>Pinewood Derby</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏁</text></svg>">
 <style>
-:root{--navy:#003f87;--navy2:#003f87;--ink2:#0b2a5b;--gold:#fdc82f;--red:#b3261e;--bg:#e9eff7;--card:#fff;--ink:#14213a;--muted:#4b5870;--ok:#0b7a3b;--line:#c6d0df;--r:18px;--outlaw:#8a2f0b}
+:root{--navy:#003f87;--navy2:#003f87;--ink2:#0b2a5b;--gold:#fdc82f;--silver:#c5ccd6;--bronze:#dc9a5e;--red:#b3261e;--bg:#e9eff7;--card:#fff;--ink:#14213a;--muted:#4b5870;--ok:#0b7a3b;--line:#c6d0df;--r:18px;--outlaw:#8a2f0b}
 @font-face{font-family:Archivo;src:url(lib/archivo.woff2) format('woff2');font-weight:100 900;font-stretch:62% 125%;font-display:swap}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -93,7 +93,7 @@ div.ph{background:#d9dee3;display:flex;align-items:center;justify-content:center
 .lane .cn{font-weight:800;font-size:26px;font-stretch:80%;line-height:1.1;padding:10px 12px 0;overflow-wrap:anywhere}
 .lane .rn{font-size:16px;font-weight:500;padding:3px 12px 0;line-height:1.5}
 .badge{position:absolute;top:50px;left:8px;min-width:66px;height:52px;padding:0 12px 3px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:32px;font-stretch:80%;background:#fff;border:4px solid var(--ink2);color:var(--ink2)}
-.badge.p1{background:var(--gold)}
+.badge.p1{background:var(--gold)}.badge.p2{background:var(--silver)}.badge.p3{background:var(--bronze)}
 .lane .ctl{padding:10px 12px 12px;display:flex;flex-wrap:wrap;gap:6px}
 .lane .ctl input{flex:1 1 90px}.lane .ctl .btn{flex:0 1 auto}
 .lane .ctl select,.lane .ctl input{padding:8px;min-width:0}
@@ -150,7 +150,9 @@ body.route-display main{max-width:none;padding:0}
 .car .den{display:flex;align-items:center;height:1.5em;margin-top:.3rem;font-size:clamp(1.7rem,9cqw,3.1rem);font-weight:600;white-space:nowrap}
 .car .den b{display:inline-block;border:.3rem solid #111827;border-radius:1.2rem;font-weight:800;font-size:.86em;padding:.1rem 1.1rem .3rem}
 .car.none{border:.4rem dashed rgba(255,255,255,.45);background:none;color:#fff;align-items:center;justify-content:center;gap:1rem;font-size:3.4rem;font-weight:700;text-align:center}
-.plab.first{background:var(--gold2);color:var(--ink2)}
+.plab.p1{background:var(--gold2);color:var(--ink2)}
+.plab.p2{background:var(--silver);color:var(--ink2)}
+.plab.p3{background:var(--bronze);color:var(--ink2)}
 .ddeck{flex:none}
 .ddeck h3{display:flex;align-items:center;gap:1.6rem;font-size:3.8rem;font-weight:800;margin-bottom:1.2rem!important}
 .ddeck h3 b{background:#fff;color:var(--obg);border-radius:1.2rem;font-size:3.2rem;padding:.5rem 1.4rem .7rem}
@@ -215,7 +217,7 @@ body.route-display main{max-width:none;padding:0}
 .pod .ccard{border-width:1.2rem}.pod .ccard .no{font-size:4.3rem}
 .pod .ccard>div:last-child{padding:1.2rem 2rem 1.6rem}.pod .ccard .nm{font-size:7rem;line-height:1.05}.pod .ccard .cr{font-size:4.6rem}
 .blk{margin-top:1rem;border-radius:1.8rem;background:#fff;color:var(--tc);display:flex;align-items:center;justify-content:center;font-weight:900}
-.pod.r1 .blk{height:34rem;background:var(--gold2);color:var(--ink2);font-size:19rem}.pod.r2 .blk{height:24rem;font-size:15rem}.pod.r3 .blk{height:13.5rem;font-size:11rem}
+.pod.r1 .blk{height:34rem;background:var(--gold2);color:var(--ink2);font-size:19rem}.pod.r2 .blk{height:24rem;background:var(--silver);color:var(--ink2);font-size:15rem}.pod.r3 .blk{height:13.5rem;background:var(--bronze);color:var(--ink2);font-size:11rem}
 .confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .confetti i{position:absolute;top:-3vh;width:1.4rem;height:2.4rem;border-radius:.3rem;animation:fall linear infinite}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
@@ -1088,7 +1090,7 @@ function viewRace() {
         : `<select data-p="${i}"><option value="">Place…</option>${h.lanes.map((_, k) => `<option value="${k + 1}" ${p === k + 1 ? 'selected' : ''}>${ord(k + 1)}</option>`).join('')}</select>`;
       return `<div class="lane ${h.exhib?.[i] ? 'fun' : ''} ${mode === 'place' ? 'tap' : ''} ${colorOf(c) ? 'colored' : ''}" style="${ccVars(c)}" data-lane="${i}">
         <div class="lh"><span>Lane ${i + 1}</span><i class="cno">${c.num}</i></div>${pimg(cid)}
-        ${p != null ? `<div class="badge ${p <= 3 ? 'p' + p : ''}">${res[i] === 'DNF' ? 'DNF' : ord(p)}</div>` : ''}
+        ${p != null ? `<div class="badge ${p <= 3 && res[i] !== 'DNF' ? 'p' + p : ''}">${res[i] === 'DNF' ? 'DNF' : ord(p)}</div>` : ''}
         <div class="cn">${bigName(c)}</div><div class="rn">${subLine(c, divOf(c) === 'outlaw' ? '<span class="pill outlaw">Outlaw</span>' : esc(c.den), h.exhib?.[i] && '<span class="pill fun">Just for fun</span>')}</div>
         <div class="ctl">${ctl}</div></div>`;
     }).join('')}</div>
@@ -1305,7 +1307,7 @@ function raceCols(h) {
     // an Outlaw's points come from its place among the Outlaws, so say which place that was when Scouts finished ahead
     const note = own && own !== pl[i] && t !== 'DNF' ? `<small>${ord(own)}${outlawHeat(h) ? ' Outlaw' : ' counted'}</small>` : '';
     const got = !h.done || pts[i] == null ? '' : time ? `<div class="sm">${t === 'DNF' ? '' : t.toFixed(3) + 's'}${note}</div>` : `<div ${note ? 'class="sm"' : ''}>+${pts[i]}${note}</div>`;
-    return `<div class="slot" ${key} ${place ? `data-p="${pl[i] ?? n}"` : ''}><div class="plab ${place ? '' : 'off'} ${place === '1st' ? 'first' : ''}">${place}${got}</div>
+    return `<div class="slot" ${key} ${place ? `data-p="${pl[i] ?? n}"` : ''}><div class="plab ${place ? '' : 'off'} ${{ '1st': 'p1', '2nd': 'p2', '3rd': 'p3' }[place] || ''}">${place}${got}</div>
       <div class="car ${fun ? 'fun' : ''}" style="${ccVars(c)}"><div class="bar"><div class="ln">Lane ${i + 1}</div>${numDot(c)}</div>${picBox(c)}
       <div class="txt">${carNames(c)}<div class="den">${fun ? '<b>Just for fun</b>' : esc(c.den)}</div></div></div></div>`; }).join('')}</div>`;
 }
