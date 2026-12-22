@@ -420,9 +420,9 @@ function heatPoints(h) {
   const rival = h.lanes.map((cid, i) => { const c = carById(cid); return !!c && pl[i] != null && divOf(c) === d; });
   return h.lanes.map((_, i) => rival[i] && !h.exhib?.[i] ? h.lanes.length - rival.filter((r, j) => r && pl[j] < pl[i]).length : null);
 }
-/* The time a DNF counts as in the averages: 0.1s slower than the slowest car of the heat's division that finished that heat.
+/* The time a DNF counts as in the averages: 0.5s slower than the slowest car of the heat's division that finished that heat.
    If none of them finished, the division's slowest time of the night stands in (9.999 until there is one). */
-const DNF_PENALTY = 0.1;
+const DNF_PENALTY = 0.5;
 function dnfTime(h) {
   const d = hdiv(h), times = x => x.done && x.mode === 'time' ? x.lanes.map((cid, i) => { const c = carById(cid); return c && divOf(c) === d ? x.results[i] : null; }).filter(Number.isFinite) : [];
   let t = times(h);
@@ -1254,7 +1254,7 @@ function viewStandings() {
   app.innerHTML = `<section class="card"><div class="tabs">
     ${tabs.map(([k, l]) => `<button class="btn ${stTab === k ? 'primary' : ''}" data-t="${k}">${l}</button>`).join('')}
     <span style="flex:1"></span><button class="btn" id="bCsv">Download CSV</button></div>
-    <p class="muted small">${timeMode ? 'Ranked by average time (fastest first). A DNF counts as 0.1s slower than the slowest finisher in that heat.' : `Points for each heat: ${[...Array(S.settings.lanes)].map((_, i) => `${ord(i + 1)} = ${S.settings.lanes - i}`).join(', ')}. Highest total wins. Ties are broken by most 1st-place finishes, then head to head, then (in the finals) the preliminary score, then a run-off.${multiDiv() ? ' Scout runs in Outlaw heats are just for fun and don’t count.' : ''}`}</p>
+    <p class="muted small">${timeMode ? 'Ranked by average time (fastest first). A DNF counts as 0.5s slower than the slowest finisher in that heat.' : `Points for each heat: ${[...Array(S.settings.lanes)].map((_, i) => `${ord(i + 1)} = ${S.settings.lanes - i}`).join(', ')}. Highest total wins. Ties are broken by most 1st-place finishes, then head to head, then (in the finals) the preliminary score, then a run-off.${multiDiv() ? ' Scout runs in Outlaw heats are just for fun and don’t count.' : ''}`}</p>
     ${body}</section>`;
   $$('[data-t]').forEach(b => b.onclick = () => { stTab = b.dataset.t; viewStandings(); });
   $('#bCsv').onclick = () => {
@@ -1297,7 +1297,7 @@ function raceInfoHtml(i) {
   const pts = L ? [...Array(L)].map((_, k) => `${ord(k + 1)} = ${L - k}`).join(', ') : '1st place gets the most, last place gets 1';
   return `<details class="card info" open><summary>How the race works</summary><ul>
     <li><b>Fair lanes:</b> every car races ${L ? `${L} times, once in each lane` : 'once in every lane'}, so no car gets stuck on a fast or slow lane. Heats are mixed up so each car meets lots of different cars.</li>
-    <li><b>Scoring:</b> ${time ? 'every run is timed. The fastest average time wins. A car that doesn’t finish gets a time just behind the slowest finisher in that heat.' : `each heat gives points for place (${pts}). Most points wins.`}</li>
+    <li><b>Scoring:</b> ${time ? 'every run is timed. The fastest average time wins. A car that doesn’t finish gets a time 0.5 seconds slower than the slowest finisher in that heat.' : `each heat gives points for place (${pts}). Most points wins.`}</li>
     <li><b>Finals:</b> after every car has raced, the top ${K ? K + ' ' : ''}Scouts race again, once in each lane, with scores starting fresh. The finals decide the champion.</li>
     <li><b>Outlaw cars</b> race each other in Outlaw heats spread through the event. They have their own standings and don’t go to the finals. Scout cars sometimes fill empty lanes in Outlaw heats just for fun; those runs don’t count.</li>
     <li><b>Watch the big screen</b> to see who’s racing now, who’s on deck, each heat’s results, and the leaderboard.</li>
