@@ -109,6 +109,7 @@ tr.click{cursor:pointer}tr.click:hover td{background:#eef3fa}tr.orow.click:hover
 .lc sup{font-size:12px;color:var(--navy2)}
 .thumb{width:60px;height:45px;object-fit:cover;border-radius:8px;display:block}
 div.thumb{display:flex;font-size:20px;align-items:center;justify-content:center;background:#d9dee3}
+.tie{border-top:1px solid #d3dbe7;padding:12px 0 2px}.tie ol{margin:6px 0 10px;padding-left:24px}.tie li{margin:4px 0}.tie p{margin:0 0 10px}
 .rank{font-weight:900;font-size:22px;color:var(--ink2)}
 .tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
 details summary{cursor:pointer;font-weight:700}
@@ -421,15 +422,18 @@ function heatPoints(h) {
   return h.lanes.map((_, i) => rival[i] && !h.exhib?.[i] ? h.lanes.length - rival.filter((r, j) => r && pl[j] < pl[i]).length : null);
 }
 /* Standings. Tiebreak order when cars have the same score:
-   1. most 1st-place finishes in these heats
-   2. head to head: among the tied cars, who finished ahead of the others more often when they raced each other
-   3. (finals only) the better score in the preliminary heats
+   1. head to head: only heats where the tied cars raced each other count; times ahead minus times behind
+   2. most 1st-place finishes in these heats
+   3. (finals only) the better place in the preliminary heats
    4. run-off heats: extra heats with just the tied cars, added from the Race page; their points decide it
-   Cars still level after all of that share the place, and the screens say so instead of picking one. */
+   When a step separates only some of the cars, the ones still level start again at step 1 with just each other.
+   Cars still level after all of that share the place, and the screens say so instead of picking one.
+   The list's .ties says how each tie was settled, for tieHtml: { at: first place at stake, rows, steps: [{ by, rows, at, groups }] } */
 function standings(phase, div) {
   const timeMode = S.settings.scoring === 'time';
   const rows = new Map(S.cars.filter(c => divOf(c) === div).map(c => [c.id, { car: c, runs: 0, pts: 0, firsts: 0, times: [], best: null, runoff: 0 }]));
-  const ahead = new Map(); // "a|b" -> heats where a finished ahead of b
+  const ahead = new Map(); // "a|b" -> the heats where a finished ahead of b
+  const won = (a, b) => ahead.get(a.car.id + '|' + b.car.id) || [];
   for (const h of S.heats) {
     if (h.phase !== phase || hdiv(h) !== div || !h.done) continue;
     const pts = heatPoints(h);
@@ -438,29 +442,67 @@ function standings(phase, div) {
       const row = rows.get(cid); if (!row || pts[i] == null) return;
       row.runs++; row.pts += pts[i]; if (pts[i] === h.lanes.length) row.firsts++;
       if (h.mode === 'time') { const t = h.results[i]; row.times.push(t === 'DNF' ? S.settings.dnfTime : t); if (t !== 'DNF' && (row.best == null || t < row.best)) row.best = t; }
-      h.lanes.forEach((o, j) => { if (j !== i && rows.has(o) && pts[j] != null && pts[i] > pts[j]) ahead.set(cid + '|' + o, (ahead.get(cid + '|' + o) || 0) + 1); });
+      h.lanes.forEach((o, j) => { if (j !== i && rows.has(o) && pts[j] != null && pts[i] > pts[j]) ahead.set(cid + '|' + o, [...(ahead.get(cid + '|' + o) || []), h]); });
     });
   }
   const list = [...rows.values()].filter(r => r.runs > 0);
   list.forEach(r => { r.avgPts = r.pts / r.runs; r.avgTime = r.times.length ? r.times.reduce((a, b) => a + b, 0) / r.times.length : null; });
   const main = timeMode ? (a, b) => a.avgTime - b.avgTime : (a, b) => b.avgPts - a.avgPts;
-  const level = (a, b) => main(a, b) === 0 && a.firsts === b.firsts;
-  list.sort((a, b) => main(a, b) || (b.firsts - a.firsts) || (a.car.num - b.car.num));
+  list.sort((a, b) => main(a, b) || (a.car.num - b.car.num));
   const pre = phase === 'final' ? new Map(standings('prelim', div).map(r => [r.car.id, r.rank])) : null;
-  // settle each group that's level on score and 1st places
-  for (let i = 0; i < list.length;) {
-    let j = i + 1; while (j < list.length && level(list[i], list[j])) j++;
-    if (j - i > 1) {
-      const g = list.slice(i, j);
-      g.forEach(r => { r.h2h = g.reduce((n, o) => o === r ? n : n + (ahead.get(r.car.id + '|' + o.car.id) || 0) - (ahead.get(o.car.id + '|' + r.car.id) || 0), 0); r.pre = pre ? pre.get(r.car.id) ?? 999 : 0; });
-      g.sort((a, b) => (b.h2h - a.h2h) || (a.pre - b.pre) || (b.runoff - a.runoff) || (a.car.num - b.car.num));
-      list.splice(i, j - i, ...g);
-      for (let k = i + 1; k < j; k++) list[k].tieWith = list[k - 1].h2h === list[k].h2h && list[k - 1].pre === list[k].pre && list[k - 1].runoff === list[k].runoff;
+  list.forEach(r => { r.pre = pre ? pre.get(r.car.id) ?? 999 : null; });
+  // put cars that are level on score in order; at = the best place they're competing for
+  const settle = (g, at, steps) => {
+    if (g.length < 2) return g;
+    const rec = new Map(g.map(r => [r, { up: g.reduce((n, o) => n + won(r, o).length, 0), down: g.reduce((n, o) => n + won(o, r).length, 0) }]));
+    const tests = [['h2h', r => rec.get(r).up - rec.get(r).down], ['firsts', r => r.firsts]];
+    if (pre) tests.push(['pre', r => -r.pre]);
+    if (g.some(r => r.runoff)) tests.push(['runoff', r => r.runoff]);
+    for (const [by, val] of tests) {
+      const rows = [...g].sort((a, b) => val(b) - val(a) || a.car.num - b.car.num), groups = [];
+      rows.forEach((r, i) => { if (i && val(rows[i - 1]) === val(r)) groups.at(-1).push(r); else groups.push([r]); });
+      steps.push({ by, rows, at, groups, rec, won });
+      if (groups.length < 2) continue;
+      rows.forEach(r => { r.tieNote = `${TIE_STEPS[by]}: ${tieVal(by, r, rec)}`; });
+      return groups.flatMap(x => { const from = at; at += x.length; return settle(x, from, steps); });
     }
+    g.forEach((r, i) => { r.tieWith = i > 0; r.tieNote = 'Still tied'; });
+    return g;
+  };
+  const ties = [];
+  for (let i = 0; i < list.length;) {
+    let j = i + 1; while (j < list.length && main(list[i], list[j]) === 0) j++;
+    if (j - i > 1) { const steps = [], rows = settle(list.slice(i, j), i + 1, steps); list.splice(i, j - i, ...rows); ties.push({ at: i + 1, rows, steps }); }
     i = j;
   }
   list.forEach((r, i) => { r.rank = i && r.tieWith ? list[i - 1].rank : i + 1; });
+  list.ties = ties;
   return list;
+}
+const TIE_STEPS = { h2h: 'Head to head', firsts: '1st places', pre: 'Preliminary place', runoff: 'Run-off points' };
+const tieVal = (by, r, rec) => by === 'h2h' ? `${rec.get(r).up}–${rec.get(r).down}` : by === 'pre' ? (r.pre === 999 ? 'none' : ord(r.pre)) : r[by];
+const andList = a => a.length < 3 ? a.join(' and ') : a.slice(0, -1).join(', ') + ', and ' + a.at(-1);
+// how one tie was settled, step by step, in words you can read out to a family
+function tieHtml(t) {
+  const no = r => '#' + r.car.num, nos = g => andList(g.map(no)), last = t.at + t.rows.length - 1;
+  const heats = hs => hs.map(h => heatLabel(h).replace(/ of \d+$/, '')).join(', ');
+  const score = t.rows.every(r => scoreText(r) === scoreText(t.rows[0])) ? scoreText(t.rows[0]) : t.rows[0].avgPts.toFixed(2) + ' points per heat';
+  const step = (s, i) => {
+    const big = s.rows.length > 2, again = s.by === 'h2h' && i > 0;
+    let what = s.rows.map(r => { const v = s.rec.get(r), n = v.up - v.down;
+      return `${no(r)}: ${tieVal(s.by, r, s.rec)}${s.by === 'h2h' && big ? ` (${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)})` : ''}`; }).join(', '), detail = '';
+    if (s.by === 'h2h') {
+      const pairs = s.rows.flatMap((a, k) => s.rows.slice(k + 1).map(b => [a, b])), met = pairs.filter(([a, b]) => s.won(a, b).length + s.won(b, a).length);
+      if (!met.length) what = big ? 'none of these cars finished ahead of another in a shared heat' : 'neither car finished ahead of the other in a shared heat';
+      detail = met.map(([a, b]) => `<div class="muted small">${[[a, b], [b, a]].filter(([x, y]) => s.won(x, y).length).map(([x, y]) => `${no(x)} ahead of ${no(y)} in ${heats(s.won(x, y))}`).join('; ')}</div>`).join('');
+    }
+    let at = s.at;
+    const result = s.groups.length < 2 ? 'Still even.' : s.groups.map(g => { const from = at; at += g.length; return g.length > 1 ? `${nos(g)} still tied` : `${no(g[0])} takes ${ord(from)}`; }).join(', ') + '.';
+    return `<li>${again ? `Now just ${nos(s.rows)}. ` : ''}${TIE_STEPS[s.by]} – ${what}. <b>${result}</b>${detail}</li>`;
+  };
+  const left = t.rows.filter((r, i) => t.rows.some(o => o !== r && o.rank === r.rank)), shared = [...new Set(left.map(r => r.rank))];
+  return `<div class="tie"><b>${ord(t.at)} ${t.rows.length > 2 ? 'to' : 'and'} ${ord(last)} place: ${andList(t.rows.map(r => `${no(r)} ${bigName(r.car)}`))}</b> <span class="muted">tied at ${score}</span>
+    <ol>${t.steps.map(step).join('')}</ol>${shared.map(k => `<p><b>${nos(left.filter(r => r.rank === k))} share ${ord(k)} place.</b></p>`).join('')}</div>`;
 }
 // groups of cars still sharing a podium place (1st to 3rd) after every tiebreak; a run-off settles them
 function podiumTies(d) {
@@ -1107,23 +1149,26 @@ function viewRace() {
     if (d === 'scout' && prelimsDone() && !f.length && !S.skipFinals.scout) {
       const st = standings('prelim', d).filter(r => !r.car.withdrawn);
       const K = Math.max(1, Math.min(S.settings.finalists, st.length));
+      const all = standings('prelim', d), cut = st[K] && all.ties.find(t => [st[K - 1], st[K]].every(r => t.rows.some(x => x.car.id === r.car.id)));
       const tie = st[K] && st[K].rank === st[K - 1]?.rank;
       html += `<section class="card"><h2>Preliminary heats complete!</h2>
         <div class="row" style="align-items:end;max-width:640px"><div><label>Finalists</label><input type="number" data-k="${d}" min="2" max="${st.length}" value="${K}"></div>
         <div><button class="btn big gold" data-finals="${d}" ${st.length < 2 ? 'disabled' : ''}>Start ${dn}finals</button></div>
         <div><button class="btn" data-skip="${d}">No finals (prelims decide)</button></div></div>
         ${tie ? `<p class="banner" style="margin-top:12px">There's a tie at the cutoff: ${st.filter(r => r.rank === st[K - 1].rank).map(r => '#' + r.car.num).join(', ')}. Consider raising the number of finalists.</p>` : ''}
+        ${cut ? `<h3>How the tie for the last finals spot was ${tie ? 'compared' : 'settled'}</h3>${tieHtml(cut)}` : ''}
         <p class="muted">Finalists race again, once in each lane, with scores starting fresh.${multiDiv() ? ' Outlaw cars don’t qualify.' : ''}</p>
         <ol>${st.slice(0, K).map(r => `<li>#${r.car.num} <b>${bigName(r.car)}</b> ${r.car.racer ? `(${esc(r.car.name)})` : ''} <span class="muted">${scoreText(r)}</span></li>`).join('')}</ol></section>`;
     }
     if (divFinished(d)) {
-      const w = finalRanking(d)[0], ties = podiumTies(d);
+      const top = finalRanking(d), w = top[0], ties = podiumTies(d), close = top.ties.filter(t => t.at <= 3);
       const tieTxt = g => `${ord(g[0].rank)} place: ${g.map(r => '#' + r.car.num + ' ' + bigName(r.car)).join(', ')}`;
       if (w) html += `<section class="card"><h2>${dn}${f.length ? 'finals' : 'racing'} complete!</h2>
-        ${ties.length ? `<div class="banner"><b>Still tied after every tiebreak</b> (1st places, head to head${d === 'scout' && f.length ? ', preliminary score' : ''}${phaseHeats(f.length && d === 'scout' ? 'final' : 'prelim', d).some(x => x.runoff) ? ', run-off' : ''}):<br>${ties.map(tieTxt).join('<br>')}<br>
+        ${ties.length ? `<div class="banner"><b>Still tied after every tiebreak</b>:<br>${ties.map(tieTxt).join('<br>')}<br>
           <button class="btn gold" data-runoff="${d}" style="margin-top:8px">Add a run-off</button> <span class="muted small">One heat: two tied cars race in lanes 2 and 3 (three in lanes 1–3), with a coin flip for lanes. The Big Screen waits to show the winners.</span></div>`
         : `<p style="font-size:20px">Champion: <b>#${w.car.num} ${bigName(w.car)}</b> ${w.car.racer ? `(${esc(w.car.name)})` : ''}</p>`}
         ${d === 'scout' && S.skipFinals.scout && !f.length ? `<button class="btn" data-unskip="${d}">Run finals after all</button>` : ''}
+        ${close.length ? `<h3>How ties for the top 3 were ${ties.length ? 'compared' : 'settled'}</h3>${close.map(tieHtml).join('')}` : ''}
         <p>See <a href="#standings">Standings</a> for full results.</p></section>`;
     }
   }
@@ -1231,26 +1276,26 @@ function viewStandings() {
   tabs.push(['den', 'By den']);
   if (!tabs.some(t => t[0] === stTab)) stTab = tabs[0][0];
   const table = (rows, showRank = true) => rows.length ? `<div style="overflow-x:auto"><table><thead><tr><th>#</th><th></th><th>Racer</th><th>Car</th><th>Den</th><th>Runs</th>
-     ${timeMode ? '<th>Avg time</th><th>Best</th>' : '<th>Points</th><th>Avg per heat</th><th>1st places</th>'}</tr></thead><tbody>
+     ${timeMode ? '<th>Avg time</th><th>Best</th>' : '<th>Points</th><th>Avg per heat</th><th>1st places</th>'}${rows.ties?.length ? '<th>Tiebreak</th>' : ''}</tr></thead><tbody>
      ${rows.map((r, i) => `<tr><td class="rank">${showRank ? r.rank : i + 1}</td><td>${pimg(r.car.id, 'thumb')}</td><td><span class="racer" style="${ccVars(r.car)}"><i class="cno">${r.car.num}</i><b>${bigName(r.car)}</b></span>${r.car.withdrawn ? ' <span class="pill">withdrawn</span>' : ''}</td>
       <td>${esc(r.car.name)}</td><td>${esc(r.car.den)}</td><td>${r.runs}</td>
-      ${timeMode ? `<td>${r.avgTime?.toFixed(3) ?? ''}</td><td>${r.best?.toFixed(3) ?? '—'}</td>` : `<td><b>${r.pts}</b></td><td>${r.avgPts.toFixed(2)}</td><td>${r.firsts}</td>`}</tr>`).join('')}
+      ${timeMode ? `<td>${r.avgTime?.toFixed(3) ?? ''}</td><td>${r.best?.toFixed(3) ?? '—'}</td>` : `<td><b>${r.pts}</b></td><td>${r.avgPts.toFixed(2)}</td><td>${r.firsts}</td>`}${rows.ties?.length ? `<td class="small">${r.tieNote || ''}</td>` : ''}</tr>`).join('')}
      </tbody></table></div>` : '<p class="muted">No results yet.</p>';
   let body = '';
   if (stTab === 'den') {
     const order = d => { const i = DENS.indexOf(d); return i < 0 ? 99 : i; };
     const dens = [...new Set(S.cars.map(c => c.den || '(no den)'))].sort((a, b) => order(a) - order(b));
     body = '<p class="muted small">Ranked within each den by preliminary-round results.</p>' + dens.map(d => { const rows = standings('prelim', d === 'Outlaw' ? 'outlaw' : 'scout').filter(r => (r.car.den || '(no den)') === d); return rows.length ? `<h3>${esc(d)}</h3>` + table(rows, false) : ''; }).join('');
-  } else { const [ph, d] = stTab.split(':'); body = table(standings(ph, d)); }
+  } else { const [ph, d] = stTab.split(':'); const rows = standings(ph, d); body = table(rows) + (rows.ties.length ? `<h3>${phaseHeats(ph, d).some(h => !h.done) ? 'How ties stand so far' : 'How ties were settled'}</h3><p class="muted small">Head to head shows times ahead–times behind, counting only heats where the tied cars raced each other. With three or more cars, the best difference (in parentheses) wins.</p>${rows.ties.map(tieHtml).join('')}` : ''); }
   app.innerHTML = `<section class="card"><div class="tabs">
     ${tabs.map(([k, l]) => `<button class="btn ${stTab === k ? 'primary' : ''}" data-t="${k}">${l}</button>`).join('')}
     <span style="flex:1"></span><button class="btn" id="bCsv">Download CSV</button></div>
-    <p class="muted small">${timeMode ? 'Ranked by average time (fastest first).' : `Points for each heat: ${[...Array(S.settings.lanes)].map((_, i) => `${ord(i + 1)} = ${S.settings.lanes - i}`).join(', ')}. Highest total wins. Ties are broken by most 1st-place finishes, then head to head, then (in the finals) the preliminary score, then a run-off.${multiDiv() ? ' Scout runs in Outlaw heats are just for fun and don’t count.' : ''}`}</p>
+    <p class="muted small">${timeMode ? 'Ranked by average time (fastest first).' : `Points for each heat: ${[...Array(S.settings.lanes)].map((_, i) => `${ord(i + 1)} = ${S.settings.lanes - i}`).join(', ')}. Highest total wins. ${multiDiv() ? ' Scout runs in Outlaw heats are just for fun and don’t count.' : ''}`} Ties are broken by head to head, then most 1st-place finishes, then (in the finals) the preliminary place, then a run-off for the top 3.</p>
     ${body}</section>`;
   $$('[data-t]').forEach(b => b.onclick = () => { stTab = b.dataset.t; viewStandings(); });
   $('#bCsv').onclick = () => {
-    const rows = [['Division', 'Phase', 'Rank', 'Car #', 'Car name', 'Racer', 'Den', 'Runs', 'Points', 'Avg points per heat', 'Firsts', 'Avg time', 'Best time']];
-    for (const d of DIVS) for (const p of ['prelim', 'final']) standings(p, d).forEach(r => rows.push([DIVNAME[d], p, r.rank, r.car.num, r.car.name, r.car.racer, r.car.den, r.runs, r.pts, r.avgPts.toFixed(2), r.firsts, r.avgTime?.toFixed(3) ?? '', r.best?.toFixed(3) ?? '']));
+    const rows = [['Division', 'Phase', 'Rank', 'Car #', 'Car name', 'Racer', 'Den', 'Runs', 'Points', 'Avg points per heat', 'Firsts', 'Avg time', 'Best time', 'Tiebreak']];
+    for (const d of DIVS) for (const p of ['prelim', 'final']) standings(p, d).forEach(r => rows.push([DIVNAME[d], p, r.rank, r.car.num, r.car.name, r.car.racer, r.car.den, r.runs, r.pts, r.avgPts.toFixed(2), r.firsts, r.avgTime?.toFixed(3) ?? '', r.best?.toFixed(3) ?? '', r.tieNote || '']));
     download('derby-standings.csv', rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n'), 'text/csv');
   };
 }
@@ -1291,10 +1336,10 @@ function raceInfoHtml(i) {
     <li><b>Scoring:</b> ${time ? 'every run is timed. The fastest average time wins.' : `each heat gives points for place (${pts}). Most points wins.`}</li>
     <li><b>Finals:</b> after every car has raced, the top ${K ? K + ' ' : ''}Scouts race again, once in each lane, with scores starting fresh. The finals decide the champion.</li>
     <li><b>Ties:</b> if cars finish with the same ${time ? 'average time' : 'score'}, these break the tie, in order:<ol>
-      <li>Most 1st-place finishes.</li>
       <li>Head to head: who finished ahead more often when the tied cars raced each other.</li>
+      <li>Most 1st-place finishes.</li>
       <li>In the finals, the better place in the preliminary heats.</li>
-      <li>For 1st, 2nd, or 3rd place, a run-off heat with just the tied cars.</li></ol></li>
+      <li>For 1st, 2nd, or 3rd place, a run-off heat with just the tied cars.</li></ol>If a step separates only some of the cars, the ones still tied start again at step 1 with just each other.</li>
     <li><b>Outlaw cars</b> race each other in Outlaw heats spread through the event. They have their own standings and don’t go to the finals. Scout cars sometimes fill empty lanes in Outlaw heats just for fun; those runs don’t count.</li>
     <li><b>Watch the big screen</b> to see who’s racing now, who’s on deck, each heat’s results, and the leaderboard.</li>
   </ul></details>`;
