@@ -1320,13 +1320,14 @@ function boardPanel(title, phase, d, n) {
   const rows = standings(phase, d), time = S.settings.scoring === 'time';
   return `<div class="pan ${d === 'outlaw' ? 'o' : ''}"><h3>${title}</h3>${rows.length ? `<div class="lbs">${rows.slice(0, n).map(r => `<div class="lb" data-k="${phase}:${d}:${r.car.id}" style="${ccVars(r.car)}"><div class="rk">${r.rank}</div>${numDot(r.car)}<div class="who"><div class="nm fit">${bigName(r.car)}</div></div><div class="sc ${time ? 't' : ''}">${time ? r.avgTime?.toFixed(3) ?? '' : r.pts}<small>${r.runs} run${r.runs === 1 ? '' : 's'}</small></div></div>`).join('')}</div>` : '<p>Results show up here after the first heat.</p>'}</div>`;
 }
-function boardsSide(phase, outFirst) {
+// the Scouts stay above the Outlaws in every heat, so the leaderboard never jumps around
+function boardsSide(phase) {
   const multi = multiDiv(), scouts = usedDivs().includes('scout');
   const sc = scouts ? boardPanel(phase === 'final' ? 'Finals' : multi ? 'Scouts' : 'Leaderboard', phase, 'scout', 20) : '';
   const ou = multi && phase !== 'final' ? boardPanel('Outlaw', 'prelim', 'outlaw', scouts ? 4 : 20) : '';
   const last = lastHeat();
-  if (!last) return `<div class="dside">${boardPanel('Leaderboard', 'prelim', outFirst ? 'outlaw' : 'scout', 1)}</div>`; // nothing raced yet
-  return `<div class="dside">${outFirst ? ou + sc : sc + ou}${lastSide(last)}</div>`;
+  if (!last) return `<div class="dside">${boardPanel('Leaderboard', 'prelim', scouts ? 'scout' : 'outlaw', 1)}</div>`; // nothing raced yet
+  return `<div class="dside">${sc + ou}${lastSide(last)}</div>`;
 }
 function viewDisplay() {
   const app = $('#app');
@@ -1350,7 +1351,7 @@ function viewDisplay() {
       out = outlawHeat(now);
       title = flash ? `${name.replace(/ of \d+$/, '')} results` : out || now.phase === 'final' || now.runoff ? name : 'Now racing: ' + name;
       if (out && now.exhib) note = flash ? 'Only Outlaw cars score points' : 'Scout cars run just for fun';
-      body = raceCols(now) + (deck ? deckHtml(deck, out) : ''); side = boardsSide(now.phase, out);
+      body = raceCols(now) + (deck ? deckHtml(deck, out) : ''); side = boardsSide(now.phase);
     } else if (!divs.length) {
       const n = S.cars.filter(c => !c.withdrawn).length;
       title = 'Check-in is open'; note = n ? `${n} car${n === 1 ? '' : 's'} so far` : ''; full = true;
@@ -1361,7 +1362,7 @@ function viewDisplay() {
       const d = divs.find(x => podiumTies(x).length), g = podiumTies(d)[0];
       out = d === 'outlaw'; title = 'Run-off coming up'; full = true;
       body = `<div class="center"><b>It’s a tie!</b>${multi ? (out ? 'Outlaw: ' : 'Scouts: ') : ''}${g.map(r => `#${r.car.num} ${bigName(r.car)}`).join(' and ')} are tied for ${ord(g[0].rank)} place.</div>`;
-      side = boardsSide(phaseHeats('final').length && !out ? 'final' : 'prelim', out);
+      side = boardsSide(phaseHeats('final').length && !out ? 'final' : 'prelim');
     } else if (allDone) {
       const d = divs[podIdx % divs.length], top = finalRanking(d);
       out = d === 'outlaw'; title = multi ? (out ? 'Outlaw champions' : 'Scout champions') : 'Champions'; full = true;
@@ -1370,7 +1371,7 @@ function viewDisplay() {
       extra = `<div class="confetti">${[...Array(60)].map((_, i) => `<i style="left:${Math.random() * 100}%;background:${i % 3 ? '#fdc82f' : '#fff'};animation-duration:${5 + Math.random() * 5}s;animation-delay:${-Math.random() * 10}s"></i>`).join('')}</div>`;
       if (divs.length > 1) podTimer = setTimeout(() => { podIdx++; render(); }, 12000);
     } else {
-      title = 'Preliminary heats complete'; body = '<div class="center"><b>Finals are next!</b></div>'; side = boardsSide('prelim', false);
+      title = 'Preliminary heats complete'; body = '<div class="center"><b>Finals are next!</b></div>'; side = boardsSide('prelim');
     }
     const pct = Math.round(eventProgress() * 100);
     const html = `<div class="disp ${out ? 'out' : ''} ${side ? '' : 'wide'}">${extra}<div class="dmain"><div class="dtop"><h2>${title}</h2>${note ? `<span>${note}</span>` : ''}<div class="pack">${esc(S.settings.packName)} Pinewood Derby</div></div>
