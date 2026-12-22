@@ -319,7 +319,7 @@ const DB = (() => {
 })();
 
 const newHostId = () => 'pd' + Array.from(crypto.getRandomValues(new Uint8Array(12)), b => (b % 36).toString(36)).join('');
-const DEFAULT = () => ({ settings: { packName: 'Pack', lanes: 4, scoring: 'place', finalists: 4, dnfTime: 9.999, phoneCheckin: true, hostId: newHostId(), screenTheme: 'light' }, cars: [], heats: [], nextNum: 1, skipFinals: {} });
+const DEFAULT = () => ({ settings: { packName: 'Pack', lanes: 4, scoring: 'place', finalists: 4, phoneCheckin: true, hostId: newHostId(), screenTheme: 'light' }, cars: [], heats: [], nextNum: 1, skipFinals: {} });
 let S = DEFAULT(), photos = new Map();
 const bc = 'BroadcastChannel' in window ? new BroadcastChannel('pinewood-derby') : { postMessage() {} };
 
@@ -421,6 +421,15 @@ function heatPoints(h) {
   const rival = h.lanes.map((cid, i) => { const c = carById(cid); return !!c && pl[i] != null && divOf(c) === d; });
   return h.lanes.map((_, i) => rival[i] && !h.exhib?.[i] ? h.lanes.length - rival.filter((r, j) => r && pl[j] < pl[i]).length : null);
 }
+/* The time a DNF counts as in the averages: 0.5s slower than the slowest car of the heat's division that finished that heat.
+   If none of them finished, the division's slowest time of the night stands in (9.999 until there is one). */
+const DNF_PENALTY = 0.5;
+function dnfTime(h) {
+  const d = hdiv(h), times = x => x.done && x.mode === 'time' ? x.lanes.map((cid, i) => { const c = carById(cid); return c && divOf(c) === d ? x.results[i] : null; }).filter(Number.isFinite) : [];
+  let t = times(h);
+  if (!t.length) t = S.heats.flatMap(times);
+  return t.length ? Math.max(...t) + DNF_PENALTY : 9.999;
+}
 /* Standings. Tiebreak order when cars have the same score:
    1. head to head: only heats where the tied cars raced each other count; times ahead minus times behind
    2. most 1st-place finishes in these heats
@@ -441,7 +450,7 @@ function standings(phase, div) {
     h.lanes.forEach((cid, i) => {
       const row = rows.get(cid); if (!row || pts[i] == null) return;
       row.runs++; row.pts += pts[i]; if (pts[i] === h.lanes.length) row.firsts++;
-      if (h.mode === 'time') { const t = h.results[i]; row.times.push(t === 'DNF' ? S.settings.dnfTime : t); if (t !== 'DNF' && (row.best == null || t < row.best)) row.best = t; }
+      if (h.mode === 'time') { const t = h.results[i]; row.times.push(t === 'DNF' ? dnfTime(h) : t); if (t !== 'DNF' && (row.best == null || t < row.best)) row.best = t; }
       h.lanes.forEach((o, j) => { if (j !== i && rows.has(o) && pts[j] != null && pts[i] > pts[j]) ahead.set(cid + '|' + o, [...(ahead.get(cid + '|' + o) || []), h]); });
     });
   }
@@ -1290,7 +1299,7 @@ function viewStandings() {
   app.innerHTML = `<section class="card"><div class="tabs">
     ${tabs.map(([k, l]) => `<button class="btn ${stTab === k ? 'primary' : ''}" data-t="${k}">${l}</button>`).join('')}
     <span style="flex:1"></span><button class="btn" id="bCsv">Download CSV</button></div>
-    <p class="muted small">${timeMode ? 'Ranked by average time (fastest first).' : `Points for each heat: ${[...Array(S.settings.lanes)].map((_, i) => `${ord(i + 1)} = ${S.settings.lanes - i}`).join(', ')}. Highest total wins. ${multiDiv() ? ' Scout runs in Outlaw heats are just for fun and don’t count.' : ''}`} Ties are broken by head to head, then most 1st-place finishes, then (in the finals) the preliminary place, then a run-off for the top 3.</p>
+    <p class="muted small">${timeMode ? 'Ranked by average time (fastest first). A DNF counts as 0.5s slower than the slowest finisher in that heat.' : `Points for each heat: ${[...Array(S.settings.lanes)].map((_, i) => `${ord(i + 1)} = ${S.settings.lanes - i}`).join(', ')}. Highest total wins.${multiDiv() ? ' Scout runs in Outlaw heats are just for fun and don’t count.' : ''}`} Ties are broken by head to head, then most 1st-place finishes, then (in the finals) the preliminary place, then a run-off for the top 3.</p>
     ${body}</section>`;
   $$('[data-t]').forEach(b => b.onclick = () => { stTab = b.dataset.t; viewStandings(); });
   $('#bCsv').onclick = () => {
@@ -1333,7 +1342,7 @@ function raceInfoHtml(i) {
   const pts = L ? [...Array(L)].map((_, k) => `${ord(k + 1)} = ${L - k}`).join(', ') : '1st place gets the most, last place gets 1';
   return `<details class="card info" open><summary>How the race works</summary><ul>
     <li><b>Fair lanes:</b> every car races ${L ? `${L} times, once in each lane` : 'once in every lane'}, so no car gets stuck on a fast or slow lane. Heats are mixed up so each car meets lots of different cars.</li>
-    <li><b>Scoring:</b> ${time ? 'every run is timed. The fastest average time wins.' : `each heat gives points for place (${pts}). Most points wins.`}</li>
+    <li><b>Scoring:</b> ${time ? 'every run is timed. The fastest average time wins. A car that doesn’t finish gets a time 0.5 seconds slower than the slowest finisher in that heat.' : `each heat gives points for place (${pts}). Most points wins.`}</li>
     <li><b>Finals:</b> after every car has raced, the top ${K ? K + ' ' : ''}Scouts race again, once in each lane, with scores starting fresh. The finals decide the champion.</li>
     <li><b>Ties:</b> if cars finish with the same ${time ? 'average time' : 'score'}, these break the tie, in order:<ol>
       <li>Head to head: who finished ahead more often when the tied cars raced each other.</li>
